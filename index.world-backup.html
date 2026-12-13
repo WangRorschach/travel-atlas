@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>环球旅行图鉴 · Travel Atlas</title>
+<link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/globe.gl@2/dist/globe.gl.min.js"></script>
+<style>
+:root{
+  --bg:#05070f; --glass:rgba(14,20,38,.62); --glass2:rgba(22,30,54,.72);
+  --line:rgba(255,255,255,.09); --text:#e8ecf6; --muted:#8b95b0;
+  --cyan:#38bdf8; --pink:#ff5fa2; --amber:#fb923c; --violet:#a78bfa;
+  --grad:linear-gradient(135deg,#38bdf8,#a78bfa 55%,#ff5fa2);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text)}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:6px}
+
+#globe{position:fixed;inset:0;transition:filter .9s var(--ease),transform 1.2s var(--ease)}
+body.city #globe{filter:blur(8px) brightness(.5);transform:scale(1.15)}
+#map{position:fixed;inset:0;opacity:0;pointer-events:none;transition:opacity .8s var(--ease)}
+#map.show{opacity:1;pointer-events:auto}
+
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+
+/* ---------- 顶部品牌 ---------- */
+#brand{position:fixed;top:18px;left:18px;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;border-radius:16px}
+#brand .logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-size:20px;box-shadow:0 6px 20px rgba(167,139,250,.45)}
+#brand h1{font-size:16px;letter-spacing:.5px}
+#brand small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+
+/* ---------- 左侧面板 ---------- */
+#side{position:fixed;top:86px;left:18px;bottom:96px;width:330px;z-index:15;border-radius:20px;display:flex;flex-direction:column;
+  transition:transform .7s var(--ease),opacity .5s}
+body.flying #side,body.side-hide #side{transform:translateX(-380px);opacity:0}
+#side .head{padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:center}
+#side .head h2{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:1px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px 12px}
+#stats div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+#stats b{font-size:18px;background:var(--grad);-webkit-background-clip:text;color:transparent}
+#stats span{display:block;font-size:11px;color:var(--muted)}
+#destList{flex:1;overflow-y:auto;padding:4px 12px 14px}
+.dcard{position:relative;display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;cursor:pointer;
+  background:rgba(255,255,255,.03);border:1px solid transparent;transition:all .35s var(--ease);animation:rise .6s var(--ease) both;animation-delay:calc(var(--i)*45ms)}
+.dcard:hover{background:rgba(255,255,255,.07);border-color:var(--line);transform:translateX(4px)}
+.dcard.active{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.dcard .em{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:22px;
+  background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.dcard .info{flex:1;min-width:0}
+.dcard .info b{font-size:15px;display:block}
+.dcard .info span{font-size:12px;color:var(--muted)}
+.dcard .chips{display:flex;gap:4px;margin-top:5px}
+.chip{font-size:10.5px;padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.06);color:#c6cde0}
+.dcard .ops{display:flex;flex-direction:column;gap:2px;opacity:0;transition:.25s}
+.dcard:hover .ops{opacity:1}
+.ops button{width:24px;height:22px;border-radius:6px;font-size:12px;color:var(--muted)}
+.ops button:hover{background:rgba(255,255,255,.1);color:#fff}
+.leg{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:4px 0 4px 32px;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i)*45ms)}
+.leg::before{content:"";width:2px;height:18px;background:linear-gradient(var(--cyan),var(--pink));border-radius:2px;opacity:.6}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ---------- 底部控制栏 ---------- */
+#dock{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;padding:8px;border-radius:20px;transition:transform .6s var(--ease)}
+.dbtn{display:flex;align-items:center;gap:7px;padding:10px 15px;border-radius:14px;font-size:13.5px;white-space:nowrap;transition:all .25s var(--ease)}
+.dbtn:hover{background:rgba(255,255,255,.09);transform:translateY(-2px)}
+.dbtn.primary{background:var(--grad);color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(255,95,162,.35)}
+.dbtn.primary:hover{box-shadow:0 10px 30px rgba(255,95,162,.55)}
+.dbtn.on{background:rgba(56,189,248,.18);color:var(--cyan)}
+.dsep{width:1px;background:var(--line);margin:6px 2px}
+
+/* ---------- 地球标签 ---------- */
+.glabel{pointer-events:auto;cursor:pointer}
+.glabel .in{transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;transition:transform .3s var(--ease)}
+.glabel:hover .in{transform:translate(-50%,-100%) scale(1.12)}
+.glabel .pill{display:flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;
+  background:rgba(10,14,28,.78);border:1px solid color-mix(in srgb,var(--c) 70%,transparent);backdrop-filter:blur(6px);
+  box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent);color:#fff}
+.glabel .pill i{font-style:normal;font-size:14px}
+.glabel .stem{width:2px;height:14px;background:linear-gradient(var(--c),transparent)}
+.glabel .dot{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c),0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+
+/* ---------- 飞机 ---------- */
+#plane{position:fixed;left:0;top:0;z-index:12;width:34px;height:34px;pointer-events:none;opacity:0;transition:opacity .4s;will-change:transform}
+#plane.show{opacity:1}
+#plane svg{width:100%;height:100%;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px var(--pink))}
+#hud{position:fixed;top:22px;left:50%;transform:translate(-50%,-140%);z-index:25;padding:12px 22px;border-radius:18px;min-width:340px;text-align:center;transition:transform .7s var(--ease)}
+body.flying #hud{transform:translate(-50%,0)}
+#hud .route{font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px}
+#hud .route .arrow{font-size:14px;color:var(--pink)}
+#hud .meta{font-size:12px;color:var(--muted);margin-top:4px}
+#hud .bar{height:3px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:9px;overflow:hidden}
+#hud .bar i{display:block;height:100%;width:0;background:var(--grad)}
+
+/* ---------- 右侧抽屉 ---------- */
+#drawer{position:fixed;top:18px;right:18px;bottom:18px;width:400px;z-index:20;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(440px);transition:transform .8s var(--ease)}
+body.city #drawer{transform:none}
+.dr-hero{position:relative;padding:22px 22px 18px;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 55%,#0b1024),#0b1024 85%);overflow:hidden}
+.dr-hero::after{content:attr(data-em);position:absolute;right:-10px;top:-18px;font-size:120px;opacity:.18;transform:rotate(12deg)}
+.dr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;position:relative;z-index:1}
+.back{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:12px;background:rgba(0,0,0,.28);font-size:13px;transition:.25s}
+.back:hover{background:rgba(0,0,0,.45);transform:translateX(-3px)}
+.dr-hero h2{font-size:28px;position:relative;z-index:1}
+.dr-hero .en{font-size:13px;color:rgba(255,255,255,.65);letter-spacing:1.5px;text-transform:uppercase;position:relative;z-index:1}
+.dr-hero p{font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.85);margin-top:10px;position:relative;z-index:1}
+.dr-meta{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;position:relative;z-index:1}
+.dr-meta span{font-size:12px;padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.25)}
+.tabs{display:flex;gap:4px;padding:12px 16px 6px;position:relative}
+.tab{flex:1;padding:9px 0;border-radius:12px;font-size:13px;color:var(--muted);transition:.25s;position:relative;z-index:1}
+.tab.on{color:#fff}
+.tab-ink{position:absolute;top:12px;height:37px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);transition:all .45s var(--ease)}
+#items{flex:1;overflow-y:auto;padding:8px 14px 14px}
+.icard{display:flex;gap:12px;padding:13px;border-radius:16px;margin-bottom:9px;cursor:pointer;background:rgba(255,255,255,.035);border:1px solid transparent;
+  transition:all .35s var(--ease);animation:rise .55s var(--ease) both;animation-delay:calc(var(--i)*50ms)}
+.icard:hover{background:rgba(255,255,255,.07);transform:translateY(-2px)}
+.icard.active{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.ic-icon{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--c) 22%,transparent)}
+.ic-body{flex:1;min-width:0}
+.ic-top{display:flex;align-items:center;gap:6px}
+.ic-top b{font-size:14.5px}
+.tag{font-size:10.5px;padding:1px 7px;border-radius:10px;background:color-mix(in srgb,var(--c) 25%,transparent);color:var(--c)}
+.ic-body p{font-size:12.5px;color:#b8c0d6;line-height:1.55;margin-top:4px}
+.ic-meta{font-size:12px;color:var(--muted);margin-top:6px}
+.ic-meta .star{color:#fbbf24;letter-spacing:1px}
+.tip{font-size:12px;margin-top:7px;padding:7px 10px;border-radius:10px;background:rgba(251,191,36,.08);color:#fcd34d;line-height:1.5}
+.ic-act{display:flex;flex-direction:column;gap:2px;opacity:0;transition:.2s}
+.icard:hover .ic-act{opacity:1}
+.ic-act button{width:26px;height:26px;border-radius:8px;font-size:13px;color:var(--muted)}
+.ic-act button:hover{background:rgba(255,255,255,.1);color:#fff}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 10px;line-height:1.8}
+.dr-foot{padding:12px 14px 14px;border-top:1px solid var(--line);display:flex;gap:8px}
+.dr-foot button{flex:1;padding:11px;border-radius:13px;font-size:13.5px;background:rgba(255,255,255,.06);transition:.25s}
+.dr-foot button:hover{background:rgba(255,255,255,.12)}
+.dr-foot button.primary{background:var(--grad);font-weight:600}
+
+/* ---------- 地图样式切换 ---------- */
+#styleSw{position:fixed;top:18px;left:50%;transform:translate(-50%,-120px);z-index:18;display:flex;gap:4px;padding:5px;border-radius:14px;transition:transform .7s var(--ease)}
+body.city #styleSw{transform:translate(-50%,0)}
+#styleSw button{padding:7px 13px;border-radius:10px;font-size:12.5px;color:var(--muted);transition:.2s}
+#styleSw button.on{background:rgba(255,255,255,.12);color:#fff}
+body.city #side{transform:translateX(-380px);opacity:0}
+body.city #dock{transform:translate(calc(-50% - 210px),0)}
+
+/* 地图标记 */
+.mpin{cursor:pointer}
+.mpin-in{width:40px;height:40px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);display:grid;place-items:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.85);transition:transform .35s var(--ease);animation:drop .6s var(--ease) both}
+.mpin-in span{transform:rotate(45deg);font-size:18px}
+.mpin:hover .mpin-in,.mpin.active .mpin-in{transform:rotate(-45deg) scale(1.25)}
+.mpin.active{z-index:5}
+.mpin.active .mpin-in{box-shadow:0 0 0 3px #fff,0 0 0 9px color-mix(in srgb,var(--c) 40%,transparent),0 10px 24px rgba(0,0,0,.5)}
+@keyframes drop{from{opacity:0;transform:translateY(-30px) rotate(-45deg)}to{opacity:1;transform:rotate(-45deg)}}
+.maplibregl-popup-content{background:rgba(12,17,32,.92)!important;color:var(--text);border-radius:14px!important;padding:12px 14px!important;
+  border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.5)!important;backdrop-filter:blur(10px)}
+.maplibregl-popup-tip{border-top-color:rgba(12,17,32,.92)!important;border-bottom-color:rgba(12,17,32,.92)!important}
+.pop b{font-size:14px}.pop p{font-size:12px;color:#b8c0d6;margin-top:4px;line-height:1.5}
+.pop a{display:inline-block;margin-top:8px;font-size:12px;color:var(--cyan);text-decoration:none}
+.maplibregl-ctrl-group{background:var(--glass2)!important;border:1px solid var(--line)}
+.maplibregl-ctrl-group button span{filter:invert(1)}
+.maplibregl-ctrl-top-right{top:70px;right:430px}
+
+/* ---------- 弹窗 ---------- */
+#modalWrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,4,10,.55);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .35s}
+#modalWrap.show{opacity:1;pointer-events:auto}
+#modal{width:min(520px,92vw);max-height:88vh;overflow-y:auto;border-radius:22px;padding:22px;transform:translateY(24px) scale(.97);transition:transform .45s var(--ease);background:var(--glass2)}
+#modalWrap.show #modal{transform:none}
+#modal h3{font-size:18px;margin-bottom:14px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.seg button{padding:10px 0;border-radius:12px;background:rgba(255,255,255,.05);font-size:13px;border:1px solid transparent;transition:.2s}
+.seg button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%;padding:10px 12px;border-radius:11px;background:rgba(0,0,0,.28);border:1px solid var(--line);outline:none;transition:.2s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+.field textarea{resize:vertical;min-height:62px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.locbox{padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.14);margin-bottom:12px}
+.locbox .row button{flex:none;padding:0 12px;border-radius:11px;background:rgba(56,189,248,.16);color:var(--cyan);font-size:13px;white-space:nowrap}
+#searchRes{margin-top:6px;max-height:150px;overflow-y:auto}
+#searchRes div{padding:8px 10px;font-size:12.5px;border-radius:9px;cursor:pointer;color:#c6cde0}
+#searchRes div:hover{background:rgba(255,255,255,.08)}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.mfoot button{padding:10px 20px;border-radius:12px;background:rgba(255,255,255,.07)}
+.mfoot button.primary{background:var(--grad);font-weight:600}
+.hide{display:none!important}
+
+#pickBanner{position:fixed;top:22px;left:50%;transform:translate(-50%,-150%);z-index:60;padding:12px 20px;border-radius:16px;font-size:14px;transition:transform .5s var(--ease)}
+body.picking #pickBanner{transform:translate(-50%,0)}
+body.picking #globe,body.picking #map{cursor:crosshair}
+body.picking .maplibregl-canvas{cursor:crosshair}
+
+#toast{position:fixed;bottom:100px;left:50%;transform:translate(-50%,30px);z-index:70;padding:11px 20px;border-radius:14px;font-size:14px;opacity:0;transition:all .45s var(--ease);pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+#loader{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:opacity 1s .2s}
+#loader.done{opacity:0;pointer-events:none}
+#loader .ring{width:60px;height:60px;border-radius:50%;border:3px solid rgba(255,255,255,.08);border-top-color:var(--pink);border-right-color:var(--cyan);animation:spin 1s linear infinite}
+#loader p{margin-top:16px;color:var(--muted);font-size:13px;letter-spacing:2px;text-align:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media (max-width:820px){
+  #side{width:calc(100vw - 36px);bottom:auto;max-height:42vh}
+  #drawer{width:auto;left:12px;right:12px;top:auto;height:58vh;bottom:12px;transform:translateY(110%)}
+  body.city #dock{transform:translate(-50%,-62vh)}
+  .maplibregl-ctrl-top-right{right:10px}
+  .dbtn span.t{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="loader"><div><div class="ring" style="margin:auto"></div><p>正在加载地球…</p></div></div>
+<div id="globe"></div>
+<div id="map"></div>
+
+<div id="plane"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 1.5c.9 0 1.6.8 1.6 1.7V9l8 4.8v2.1l-8-2.5v4.9l2.2 1.7v1.7L12 20.6l-3.8 1.1V20l2.2-1.7v-4.9l-8 2.5v-2.1l8-4.8V3.2c0-.9.7-1.7 1.6-1.7z"/></svg></div>
+
+<div id="brand" class="glass">
+  <div class="logo">🌏</div>
+  <div><h1>环球旅行图鉴</h1><small>Travel Atlas · 你的私人旅行地图</small></div>
+</div>
+
+<div id="hud" class="glass">
+  <div class="route"><span id="hudFrom">上海</span><span class="arrow">✈ ━━━</span><span id="hudTo">东京</span></div>
+  <div class="meta" id="hudMeta">1,760 km · 第 1 / 3 段</div>
+  <div class="bar"><i id="hudBar"></i></div>
+</div>
+
+<aside id="side" class="glass">
+  <div class="head"><h2>✦ 我的行程</h2><button class="dbtn" style="padding:6px 10px;font-size:12px" onclick="openModal({kind:'dest'})">＋ 目的地</button></div>
+  <div id="stats"></div>
+  <div id="destList"></div>
+</aside>
+
+<div id="styleSw" class="glass">
+  <button data-s="street" class="on">街道 3D</button>
+  <button data-s="light">浅色</button>
+  <button data-s="dark">暗夜</button>
+  <button data-s="satellite">卫星</button>
+</div>
+
+<aside id="drawer" class="glass">
+  <div class="dr-hero" id="drHero"></div>
+  <div class="tabs" id="tabs">
+    <div class="tab-ink" id="tabInk"></div>
+    <button class="tab on" data-f="all">全部</button>
+    <button class="tab" data-f="play">🎡 玩</button>
+    <button class="tab" data-f="food">🍜 吃</button>
+    <button class="tab" data-f="hotel">🏨 住</button>
+  </div>
+  <div id="items"></div>
+  <div class="dr-foot">
+    <button onclick="fitCity()">🧭 总览</button>
+    <button class="primary" onclick="openModal({kind:state.filter==='all'?'play':state.filter,destId:state.current})">＋ 添加地点</button>
+  </div>
+</aside>
+
+<div id="dock" class="glass">
+  <button class="dbtn primary" id="btnPlay" onclick="playRoute()">✈️ <span class="t">播放航线</span></button>
+  <div class="dsep"></div>
+  <button class="dbtn on" id="btnRotate" onclick="setAutoRotate(!state.rotate)">🌐 <span class="t">自转</span></button>
+  <button class="dbtn" onclick="toggleSide()">☰ <span class="t">行程</span></button>
+  <button class="dbtn" onclick="openModal({kind:state.current?'play':'dest',destId:state.current})">📍 <span class="t">添加</span></button>
+  <div class="dsep"></div>
+  <button class="dbtn" onclick="exportData()" title="导出 JSON">⤓ <span class="t">导出</span></button>
+  <button class="dbtn" onclick="$('#fileIn').click()" title="导入 JSON">⤒ <span class="t">导入</span></button>
+  <button class="dbtn" onclick="resetData()" title="恢复示例">↺</button>
+  <input type="file" id="fileIn" accept=".json" class="hide" onchange="importData(this)">
+</div>
+
+<div id="pickBanner" class="glass">🎯 点击地图/地球选择位置 · <a href="#" style="color:var(--pink)" onclick="cancelPick();return false">取消 (Esc)</a></div>
+
+<div id="modalWrap">
+  <div id="modal">
+    <h3 id="mTitle">添加地点</h3>
+    <div class="seg" id="mSeg">
+      <button data-k="dest" style="--c:#38bdf8">🌍 目的地</button>
+      <button data-k="play" style="--c:#38bdf8">🎡 景点</button>
+      <button data-k="food" style="--c:#fb923c">🍜 美食</button>
+      <button data-k="hotel" style="--c:#a78bfa">🏨 酒店</button>
+    </div>
+    <div class="field" id="fParentWrap"><label>所属目的地</label><select id="fParent"></select></div>
+    <div class="row">
+      <div class="field" style="flex:3"><label>名称 *</label><input id="fName" placeholder="例如：伏见稻荷大社"></div>
+      <div class="field destOnly" style="flex:1"><label>图标</label><input id="fEmoji" placeholder="🗼" maxlength="4"></div>
+    </div>
+    <div class="row destOnly">
+      <div class="field"><label>英文名 / 副标题</label><input id="fEn" placeholder="Kyoto"></div>
+      <div class="field"><label>国家/地区</label><input id="fCountry" placeholder="日本"></div>
+    </div>
+    <div class="row destOnly">
+      <div class="field"><label>建议天数</label><input id="fDays" type="number" min="1" placeholder="3"></div>
+      <div class="field"><label>最佳季节</label><input id="fBest" placeholder="3-5月 / 10-11月"></div>
+      <div class="field"><label>主题色</label><input id="fColor" type="color" value="#38bdf8" style="height:42px;padding:4px"></div>
+    </div>
+    <div class="field"><label id="fDescLabel">介绍 / 怎么玩</label><textarea id="fDesc" placeholder="写点什么…"></textarea></div>
+    <div class="row itemOnly">
+      <div class="field"><label>人均 / 价格</label><input id="fPrice" placeholder="¥150 / 免费"></div>
+      <div class="field"><label>评分 (1-5)</label><input id="fRating" type="number" min="1" max="5" step="0.5" placeholder="4.5"></div>
+    </div>
+    <div class="field itemOnly"><label>💡 小贴士</label><input id="fTips" placeholder="建议早上 7 点前到，避开人潮"></div>
+    <div class="locbox">
+      <div class="field" style="margin-bottom:8px"><label>📍 位置（搜索地名，或在地图上点选）</label>
+        <div class="row"><input id="fSearch" placeholder="搜索：如 清水寺 京都"><button onclick="searchPlace()">搜索</button><button onclick="startPick()">🎯 点选</button></div>
+        <div id="searchRes"></div>
+      </div>
+      <div class="row"><div class="field" style="margin:0"><input id="fLat" placeholder="纬度 lat"></div><div class="field" style="margin:0"><input id="fLng" placeholder="经度 lng"></div></div>
+    </div>
+    <div class="mfoot"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveModal()">保存</button></div>
+  </div>
+</div>
+
+<div id="toast" class="glass"></div>
+
+<script>
+/* ======================= 示例数据 ======================= */
+const SAMPLE = [
+ {id:'sha',name:'上海',en:'Shanghai',country:'中国',emoji:'🏙️',lat:31.2304,lng:121.4737,days:2,best:'3-5月 / 9-11月',color:'#38bdf8',
+  intro:'旅程的起点。白天逛外滩与老城厢，夜晚登高看陆家嘴天际线，弄堂里藏着最地道的本帮味道。',items:[
+  {id:'s1',type:'play',name:'外滩',lat:31.2400,lng:121.4904,desc:'万国建筑博览群，隔江遥望陆家嘴三件套。',tips:'傍晚 18:00 前后亮灯，是拍照黄金时间',price:'免费',rating:4.8},
+  {id:'s2',type:'play',name:'豫园 & 城隍庙',lat:31.2272,lng:121.4921,desc:'明代江南园林，九曲桥与湖心亭。',tips:'园林 8:45 开门，早去人少',price:'¥40',rating:4.5},
+  {id:'s3',type:'play',name:'武康路',lat:31.2058,lng:121.4380,desc:'梧桐树下的老洋房街区，citywalk 首选。',tips:'武康大楼路口最出片',price:'免费',rating:4.6},
+  {id:'s4',type:'food',name:'佳家汤包',lat:31.2367,lng:121.4733,desc:'黄河路老字号，蟹粉鲜肉汤包一绝。',tips:'先开窗、后喝汤，小心烫',price:'¥45',rating:4.6},
+  {id:'s5',type:'food',name:'老正兴菜馆',lat:31.2363,lng:121.4807,desc:'百年本帮菜，油爆虾、草头圈子。',tips:'建议提前预约',price:'¥180',rating:4.4},
+  {id:'s6',type:'hotel',name:'和平饭店',lat:31.2405,lng:121.4855,desc:'外滩地标，Art Deco 风格的传奇酒店。',tips:'老年爵士乐队晚上值得一听',price:'¥2500/晚',rating:4.8}]},
+ {id:'tyo',name:'东京',en:'Tokyo',country:'日本',emoji:'🗼',lat:35.6762,lng:139.6503,days:4,best:'3-4月樱花 / 11月红叶',color:'#ff5fa2',
+  intro:'传统与未来交织的超级都市。浅草的古寺、涩谷的人潮、筑地的海鲜，每个街区都是一种性格。',items:[
+  {id:'t1',type:'play',name:'浅草寺',lat:35.7148,lng:139.7967,desc:'东京最古老的寺庙，雷门大灯笼。',tips:'仲见世通的人形烧边走边吃',price:'免费',rating:4.7},
+  {id:'t2',type:'play',name:'涩谷十字路口',lat:35.6595,lng:139.7005,desc:'世界最繁忙的路口，一次绿灯上千人穿行。',tips:'上 Shibuya Sky 俯瞰夜景',price:'¥2200 (观景台)',rating:4.6},
+  {id:'t3',type:'play',name:'teamLab Planets',lat:35.6491,lng:139.7898,desc:'沉浸式数字艺术馆，要赤脚走进水里。',tips:'穿短裤或可卷起的裤子',price:'¥3800',rating:4.8},
+  {id:'t4',type:'food',name:'筑地场外市场',lat:35.6655,lng:139.7707,desc:'玉子烧、海胆丼、金枪鱼大腹。',tips:'上午 9-11 点最热闹，下午多数关门',price:'¥200',rating:4.7},
+  {id:'t5',type:'food',name:'一兰拉面 涩谷',lat:35.6614,lng:139.7010,desc:'单人格子间，可自定浓淡与辣度。',tips:'24 小时营业，深夜也能吃',price:'¥70',rating:4.3},
+  {id:'t6',type:'hotel',name:'东京柏悦酒店',lat:35.6852,lng:139.6907,desc:'《迷失东京》取景地，52 层纽约吧。',tips:'酒吧晚上 8 点后有收费',price:'¥5000/晚',rating:4.9}]},
+ {id:'kyo',name:'京都',en:'Kyoto',country:'日本',emoji:'⛩️',lat:35.0116,lng:135.7681,days:3,best:'4月 / 11月',color:'#f43f5e',
+  intro:'千年古都，1600 座寺庙。穿上和服走过石板小路，在竹林与千本鸟居间慢下来。',items:[
+  {id:'k1',type:'play',name:'伏见稻荷大社',lat:34.9671,lng:135.7727,desc:'绵延山间的千本鸟居。',tips:'清晨 7 点前人最少，爬到四之辻可看全景',price:'免费',rating:4.9},
+  {id:'k2',type:'play',name:'清水寺',lat:34.9949,lng:135.7850,desc:'悬空的清水舞台，二年坂三年坂。',tips:'秋季夜间特别参拜很美',price:'¥20',rating:4.7},
+  {id:'k3',type:'play',name:'岚山竹林小径',lat:35.0170,lng:135.6713,desc:'高耸翠竹形成的光影隧道。',tips:'顺路去渡月桥和天龙寺',price:'免费',rating:4.6},
+  {id:'k4',type:'food',name:'锦市场',lat:35.0050,lng:135.7649,desc:'“京都的厨房”，400 年历史的美食街。',tips:'章鱼玉子、豆乳甜甜圈必吃',price:'¥100',rating:4.5},
+  {id:'k5',type:'hotel',name:'虹夕诺雅 京都',lat:35.0153,lng:135.6698,desc:'只能乘船抵达的河畔隐世旅馆。',tips:'在渡月桥附近码头乘专属小船',price:'¥8000/晚',rating:4.9}]},
+ {id:'par',name:'巴黎',en:'Paris',country:'法国',emoji:'🗼',lat:48.8566,lng:2.3522,days:4,best:'4-6月 / 9-10月',color:'#a78bfa',
+  intro:'塞纳河畔的浪漫之都。看铁塔闪烁、逛卢浮宫，在左岸咖啡馆坐一个下午。',items:[
+  {id:'p1',type:'play',name:'埃菲尔铁塔',lat:48.8584,lng:2.2945,desc:'整点闪灯 5 分钟，夜晚最浪漫。',tips:'特罗卡德罗广场是最佳机位',price:'€29',rating:4.7},
+  {id:'p2',type:'play',name:'卢浮宫',lat:48.8606,lng:2.3376,desc:'蒙娜丽莎、胜利女神、断臂维纳斯。',tips:'务必官网预约，周五晚开放至 21:45',price:'€22',rating:4.8},
+  {id:'p3',type:'play',name:'蒙马特高地',lat:48.8867,lng:2.3431,desc:'圣心大教堂与街头画家村。',tips:'注意广场上的“系绳”骗局',price:'免费',rating:4.6},
+  {id:'p4',type:'food',name:'Le Comptoir du Relais',lat:48.8521,lng:2.3389,desc:'左岸经典小酒馆，法式家常菜。',tips:'午餐不接受预约，早点排队',price:'€45',rating:4.5},
+  {id:'p5',type:'food',name:'Pierre Hermé',lat:48.8510,lng:2.3326,desc:'甜点界的毕加索，伊斯法罕马卡龙。',tips:'买一盒带回酒店慢慢吃',price:'€20',rating:4.7},
+  {id:'p6',type:'hotel',name:'巴黎丽兹酒店',lat:48.8681,lng:2.3290,desc:'旺多姆广场上的传奇，海明威酒吧。',tips:'即使不住也可以去酒吧喝一杯',price:'€1500/晚',rating:4.9}]},
+ {id:'rey',name:'雷克雅未克',en:'Reykjavík',country:'冰岛',emoji:'🌌',lat:64.1466,lng:-21.9426,days:4,best:'9-3月极光 / 6-8月午夜阳光',color:'#34d399',
+  intro:'冰与火之地的门户。追极光、泡蓝湖、自驾黄金圈，体验世界尽头的荒野之美。',items:[
+  {id:'r1',type:'play',name:'哈尔格林姆教堂',lat:64.1417,lng:-21.9266,desc:'仿玄武岩柱造型的城市地标。',tips:'登塔俯瞰彩色屋顶',price:'ISK 1400',rating:4.6},
+  {id:'r2',type:'play',name:'蓝湖温泉',lat:63.8804,lng:-22.4495,desc:'乳蓝色地热温泉，敷硅泥面膜。',tips:'去机场前后顺路安排最省时',price:'€70',rating:4.5},
+  {id:'r3',type:'food',name:'Bæjarins Beztu 热狗',lat:64.1481,lng:-21.9399,desc:'“全冰岛最好吃的热狗”，克林顿也来过。',tips:'点 “one with everything”',price:'ISK 800',rating:4.6},
+  {id:'r4',type:'hotel',name:'Reykjavík Edition',lat:64.1490,lng:-21.9365,desc:'港口边的设计酒店，屋顶可看极光。',tips:'可让前台在极光出现时叫醒',price:'€450/晚',rating:4.7}]},
+ {id:'nyc',name:'纽约',en:'New York',country:'美国',emoji:'🗽',lat:40.7128,lng:-74.0060,days:5,best:'4-6月 / 9-11月',color:'#fbbf24',
+  intro:'永不眠的城市。中央公园散步、百老汇看剧、在布鲁克林大桥上看曼哈顿日落。',items:[
+  {id:'n1',type:'play',name:'中央公园',lat:40.7829,lng:-73.9654,desc:'城市中央的绿洲，可以租自行车环游。',tips:'Bow Bridge 秋天最美',price:'免费',rating:4.8},
+  {id:'n2',type:'play',name:'自由女神像',lat:40.6892,lng:-74.0445,desc:'美国象征，乘渡轮登上自由岛。',tips:'免费的史泰登岛渡轮也能远眺',price:'$25',rating:4.6},
+  {id:'n3',type:'play',name:'时代广场',lat:40.7580,lng:-73.9855,desc:'巨型霓虹屏幕与百老汇剧院区。',tips:'TKTS 当日折扣票',price:'免费',rating:4.4},
+  {id:'n4',type:'food',name:"Katz's Delicatessen",lat:40.7222,lng:-73.9874,desc:'1888 年创立，传奇熏牛肉三明治。',tips:'进门拿票别丢，丢了要罚款',price:'$30',rating:4.6},
+  {id:'n5',type:'food',name:"Joe's Pizza",lat:40.7306,lng:-74.0021,desc:'纽约薄底披萨代表，蜘蛛侠取景地。',tips:'一片 cheese slice 就够',price:'$5',rating:4.5},
+  {id:'n6',type:'hotel',name:'The Plaza',lat:40.7646,lng:-73.9744,desc:'中央公园旁的百年豪华酒店。',tips:'《小鬼当家2》取景地',price:'$900/晚',rating:4.7}]},
+ {id:'bal',name:'巴厘岛',en:'Bali',country:'印度尼西亚',emoji:'🏝️',lat:-8.4095,lng:115.1889,days:5,best:'4-10月旱季',color:'#2dd4bf',
+  intro:'众神之岛。在乌布梯田间漫步，在海神庙看日落，然后在悬崖泳池里结束旅程。',items:[
+  {id:'b1',type:'play',name:'德格拉朗梯田',lat:-8.4325,lng:115.2792,desc:'层层叠叠的绿色梯田与网红秋千。',tips:'早上 8 点前光线柔和、游客少',price:'IDR 50k',rating:4.5},
+  {id:'b2',type:'play',name:'海神庙',lat:-8.6212,lng:115.0868,desc:'建在海中礁石上的神庙，日落绝景。',tips:'涨潮时无法走到庙前',price:'IDR 60k',rating:4.6},
+  {id:'b3',type:'food',name:'Babi Guling Ibu Oka',lat:-8.5069,lng:115.2625,desc:'乌布最有名的巴厘烤乳猪。',tips:'中午前去，卖完即止',price:'IDR 60k',rating:4.4},
+  {id:'b4',type:'hotel',name:'AYANA 度假村',lat:-8.7856,lng:115.1360,desc:'悬崖上的 Rock Bar，印度洋日落。',tips:'Rock Bar 不接受预约，16 点前排队',price:'¥2500/晚',rating:4.8}]}
+];
+
+const TYPES = {
+  play:{label:'玩',name:'景点',icon:'🎡',color:'#38bdf8'},
+  food:{label:'吃',name:'美食',icon:'🍜',color:'#fb923c'},
+  hotel:{label:'住',name:'酒店',icon:'🏨',color:'#a78bfa'}
+};
+const STORE = 'travel-atlas-v1';
+const TEX = 'https://unpkg.com/three-globe/example/img/';
+
+/* ======================= 工具函数 ======================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 9);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+const wrap = x => ((x + 540) % 360) - 180;
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+function hexA(hex, a){ const h = hex.replace('#',''); const n = parseInt(h.length===3 ? h.split('').map(c=>c+c).join('') : h, 16);
+  return `rgba(${n>>16&255},${n>>8&255},${n&255},${Math.max(0,a).toFixed(3)})`; }
+function angDist(a, b){ const p1=toRad(a.lat), p2=toRad(b.lat), dp=p2-p1, dl=toRad(b.lng-a.lng);
+  const h = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2; return 2*Math.asin(Math.min(1, Math.sqrt(h))); }
+const km = (a, b) => angDist(a, b) * 6371;
+const fmtKm = n => Math.round(n).toLocaleString() + ' km';
+
+// 大圆航线 + 抛物线高度
+function arcPoints(a, b, n = 160){
+  const d = angDist(a, b), p1=toRad(a.lat), l1=toRad(a.lng), p2=toRad(b.lat), l2=toRad(b.lng);
+  const maxAlt = Math.min(0.5, Math.max(0.05, d * 0.3)); const pts = [];
+  for (let i = 0; i <= n; i++){
+    const f = i / n; let lat = a.lat, lng = a.lng;
+    if (d > 1e-6){
+      const A = Math.sin((1-f)*d)/Math.sin(d), B = Math.sin(f*d)/Math.sin(d);
+      const x = A*Math.cos(p1)*Math.cos(l1) + B*Math.cos(p2)*Math.cos(l2);
+      const y = A*Math.cos(p1)*Math.sin(l1) + B*Math.cos(p2)*Math.sin(l2);
+      const z = A*Math.sin(p1) + B*Math.sin(p2);
+      lat = toDeg(Math.atan2(z, Math.hypot(x, y))); lng = toDeg(Math.atan2(y, x));
+    }
+    pts.push([lat, lng, maxAlt * Math.sin(Math.PI * f)]);
+  }
+  return { pts, maxAlt, d };
+}
+function samplePts(pts, e){
+  e = Math.max(0, Math.min(1, e));
+  const idx = e * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(idx)), f = idx - i;
+  const a = pts[i], b = pts[i+1];
+  return [a[0] + (b[0]-a[0])*f, wrap(a[1] + wrap(b[1]-a[1])*f), a[2] + (b[2]-a[2])*f];
+}
+function toast(msg, ms = 2200){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ======================= 状态 ======================= */
+function load(){ try { const d = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(d) && d.length) return d; } catch(e){} return structuredClone(SAMPLE); }
+const state = { dests: load(), current: null, mode: 'globe', filter: 'all', flying: false, picking: false, rotate: true, activeLeg: -1, activeItem: null, routes: [] };
+const byId = id => state.dests.find(d => d.id === id);
+const cur = () => byId(state.current);
+function save(){ localStorage.setItem(STORE, JSON.stringify(state.dests)); renderStats(); }
+
+/* ======================= 3D 地球 (globe.gl) ======================= */
+const globe = Globe()(document.getElementById('globe'))
+  .globeImageUrl(TEX + 'earth-blue-marble.jpg')
+  .bumpImageUrl(TEX + 'earth-topology.png')
+  .backgroundImageUrl(TEX + 'night-sky.png')
+  .atmosphereColor('#5cc8ff').atmosphereAltitude(0.22)
+  // 航线
+  .pathPoints('pts').pathPointLat(p => p[0]).pathPointLng(p => p[1]).pathPointAlt(p => p[2])
+  .pathColor(r => r.i === state.activeLeg ? ['rgba(255,255,255,.95)', '#ff5fa2'] : ['rgba(56,189,248,.35)', 'rgba(255,95,162,.9)'])
+  .pathStroke(r => r.i === state.activeLeg ? 2.4 : 1.3)
+  .pathDashLength(0.22).pathDashGap(0.05)
+  .pathDashAnimateTime(r => r.i === state.activeLeg ? 1400 : 5200)
+  .pathTransitionDuration(0)
+  // 脉冲光环
+  .ringLat('lat').ringLng('lng')
+  .ringColor(d => t => hexA(d.color || '#38bdf8', 1 - t))
+  .ringMaxRadius(3).ringPropagationSpeed(1.5).ringRepeatPeriod(1500)
+  // HTML 标签
+  .htmlLat('lat').htmlLng('lng').htmlAltitude(0.005)
+  .htmlElement(makeLabel).htmlTransitionDuration(0)
+  .onGlobeClick(({ lat, lng }) => { if (state.picking) setPicked(lat, lng); })
+  .onGlobeReady(() => setTimeout(() => $('#loader').classList.add('done'), 300));
+
+if (globe.htmlElementVisibilityModifier) globe.htmlElementVisibilityModifier((el, v) => { el.style.opacity = v ? 1 : 0; el.style.pointerEvents = v ? 'auto' : 'none'; });
+setTimeout(() => $('#loader').classList.add('done'), 6000);
+
+const controls = globe.controls();
+controls.autoRotate = true; controls.autoRotateSpeed = 0.45; controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.addEventListener('start', () => { if (state.rotate && !state.flying) setAutoRotate(false, true); });
+globe.pointOfView({ lat: 25, lng: 110, altitude: 4.2 }, 0);
+setTimeout(() => globe.pointOfView({ lat: 30, lng: 120, altitude: 2.3 }, 2600), 400);
+addEventListener('resize', () => globe.width(innerWidth).height(innerHeight));
+
+function makeLabel(d){
+  const el = document.createElement('div'); el.className = 'glabel'; el.style.setProperty('--c', d.color || '#38bdf8');
+  el.innerHTML = `<div class="in"><div class="pill"><i>${esc(d.emoji || '📍')}</i>${esc(d.name)}</div><div class="stem"></div><div class="dot"></div></div>`;
+  el.addEventListener('click', e => { e.stopPropagation(); if (state.picking) return; if (!state.flying) enterCity(d.id); });
+  return el;
+}
+function refreshGlobe(){
+  const ds = state.dests;
+  state.routes = ds.slice(0, -1).map((a, i) => ({ i, from: a, to: ds[i+1], pts: arcPoints(a, ds[i+1]).pts }));
+  globe.pathsData(state.routes.slice()).ringsData(ds.slice()).htmlElementsData(ds.slice());
+}
+const refreshPaths = () => globe.pathsData(state.routes.slice());
+
+function setAutoRotate(on, silent){
+  state.rotate = on; controls.autoRotate = on; $('#btnRotate').classList.toggle('on', on);
+  if (!silent) toast(on ? '🌐 地球自转已开启' : '⏸ 自转已暂停', 1200);
+}
+function toggleSide(){ if (state.mode === 'city') exitCity(); document.body.classList.toggle('side-hide'); }
+
+/* ======================= 城市地图 (MapLibre) ======================= */
+const raster = (url, attr) => ({ version: 8, sources: { r: { type: 'raster', tiles: [url], tileSize: 256, attribution: attr, maxzoom: 19 } }, layers: [{ id: 'r', type: 'raster', source: 'r' }] });
+const STYLES = {
+  street: 'https://tiles.openfreemap.org/styles/liberty',
+  light: 'https://tiles.openfreemap.org/styles/positron',
+  dark: raster('https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png', '© CARTO © OpenStreetMap'),
+  satellite: raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', '© Esri')
+};
+const map = new maplibregl.Map({ container: 'map', style: STYLES.street, center: [121.47, 31.23], zoom: 3, attributionControl: { compact: true }, maxPitch: 75 });
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+let styleFailed = false;
+map.on('error', e => { if (!styleFailed && /style|openfreemap/i.test(String(e?.error?.message || ''))) { styleFailed = true; map.setStyle(STYLES.dark); } });
+map.on('click', e => { if (state.picking) setPicked(e.lngLat.lat, e.lngLat.lng); });
+$$('#styleSw button').forEach(b => b.onclick = () => {
+  $$('#styleSw button').forEach(x => x.classList.toggle('on', x === b)); map.setStyle(STYLES[b.dataset.s]);
+});
+
+let markers = [];
+const popup = new maplibregl.Popup({ offset: 34, closeButton: false, maxWidth: '280px' });
+
+function renderMarkers(){
+  markers.forEach(m => m.remove()); markers = [];
+  const d = cur(); if (!d) return;
+  d.items.filter(it => state.filter === 'all' || it.type === state.filter).forEach((it, i) => {
+    const t = TYPES[it.type]; const el = document.createElement('div');
+    el.className = 'mpin' + (it.id === state.activeItem ? ' active' : ''); el.style.setProperty('--c', t.color);
+    el.innerHTML = `<div class="mpin-in" style="animation-delay:${i*70}ms"><span>${t.icon}</span></div>`;
+    el.addEventListener('click', e => { e.stopPropagation(); focusItem(it.id); });
+    el.addEventListener('mouseenter', () => $(`.icard[data-id="${it.id}"]`)?.classList.add('hover'));
+    const m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([it.lng, it.lat]).addTo(map);
+    m._id = it.id; markers.push(m);
+  });
+}
+function cityCamera(d){
+  const pts = d.items.length ? d.items : [d];
+  if (pts.length === 1) return { center: [pts[0].lng, pts[0].lat], zoom: 13 };
+  const b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend([p.lng, p.lat]));
+  const wide = innerWidth > 820;
+  const cam = map.cameraForBounds(b, { padding: wide ? { top: 110, bottom: 110, left: 80, right: 470 } : { top: 60, bottom: innerHeight * .6, left: 40, right: 40 }, maxZoom: 15 });
+  return cam ? { center: cam.center, zoom: cam.zoom } : { center: [d.lng, d.lat], zoom: 12 };
+}
+function fitCity(){ const d = cur(); if (!d) return; popup.remove(); state.activeItem = null; syncActive();
+  map.flyTo({ ...cityCamera(d), pitch: 45, bearing: -12, duration: 1800, essential: true }); }
+
+async function enterCity(id){
+  const d = byId(id); if (!d) return;
+  const wasCity = state.mode === 'city';
+  state.current = id; state.filter = 'all'; state.activeItem = null; state.mode = 'city';
+  popup.remove(); renderDrawer(); renderList();
+  if (wasCity){
+    renderMarkers(); map.flyTo({ ...cityCamera(d), pitch: 50, bearing: -15, duration: 3200, curve: 1.6, essential: true }); return;
+  }
+  setAutoRotate(false, true);
+  document.body.classList.add('city');
+  globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.18 }, 1500);
+  await sleep(1050);
+  if (state.current !== id) return;
+  map.resize(); map.jumpTo({ center: [d.lng, d.lat], zoom: 4.2, pitch: 0, bearing: 0 });
+  $('#map').classList.add('show'); renderMarkers();
+  map.flyTo({ ...cityCamera(d), pitch: 52, bearing: -17, duration: 2800, essential: true });
+  setTimeout(() => { if (state.mode === 'city') globe.pauseAnimation(); }, 1200);
+}
+function exitCity(){
+  if (state.mode !== 'city') return;
+  const d = cur(); state.mode = 'globe'; state.current = null; state.activeItem = null;
+  popup.remove(); markers.forEach(m => m.remove()); markers = [];
+  globe.resumeAnimation();
+  $('#map').classList.remove('show'); document.body.classList.remove('city');
+  if (d) { globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.18 }, 0); globe.pointOfView({ lat: d.lat, lng: d.lng, altitude: 2.2 }, 1800); }
+  renderList();
+}
+
+function focusItem(id){
+  const d = cur(); const it = d?.items.find(x => x.id === id); if (!it) return;
+  state.activeItem = id; syncActive();
+  map.flyTo({ center: [it.lng, it.lat], zoom: 16.2, pitch: 62, bearing: map.getBearing() + 25, duration: 2000, curve: 1.3, essential: true });
+  const t = TYPES[it.type];
+  popup.setLngLat([it.lng, it.lat]).setHTML(`<div class="pop"><b>${t.icon} ${esc(it.name)}</b><p>${esc(it.desc || '')}</p>
+    <a href="https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lng}" target="_blank">🧭 导航前往 →</a></div>`).addTo(map);
+  $(`.icard[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function syncActive(){
+  $$('.icard').forEach(c => c.classList.toggle('active', c.dataset.id === state.activeItem));
+  markers.forEach(m => m.getElement().classList.toggle('active', m._id === state.activeItem));
+}
+
+/* ======================= 渲染 UI ======================= */
+function renderStats(){
+  const items = state.dests.reduce((s, d) => s + d.items.length, 0);
+  const dist = state.dests.slice(0, -1).reduce((s, d, i) => s + km(d, state.dests[i+1]), 0);
+  $('#stats').innerHTML = `<div><b>${state.dests.length}</b><span>目的地</span></div><div><b>${items}</b><span>收藏地点</span></div><div><b>${Math.round(dist/1000*10)/10}k</b><span>飞行公里</span></div>`;
+}
+function renderList(){
+  const ds = state.dests; let html = '';
+  ds.forEach((d, i) => {
+    const c = t => d.items.filter(x => x.type === t).length;
+    html += `<div class="dcard ${d.id === state.current ? 'active' : ''}" style="--c:${d.color};--i:${i*2}" onclick="enterCity('${d.id}')">
+      <div class="em">${esc(d.emoji || '📍')}</div>
+      <div class="info"><b>${esc(d.name)}</b><span>${esc(d.country || '')} · ${d.days || '?'} 天${i === 0 ? ' · 起点' : ''}</span>
+        <div class="chips"><span class="chip">🎡 ${c('play')}</span><span class="chip">🍜 ${c('food')}</span><span class="chip">🏨 ${c('hotel')}</span></div></div>
+      <div class="ops" onclick="event.stopPropagation()">
+        <button title="上移" onclick="moveDest(${i},-1)">▲</button>
+        <button title="编辑" onclick="openModal({kind:'dest',editId:'${d.id}'})">✎</button>
+        <button title="下移" onclick="moveDest(${i},1)">▼</button>
+      </div></div>`;
+    if (i < ds.length - 1) html += `<div class="leg" style="--i:${i*2+1}">✈ ${fmtKm(km(d, ds[i+1]))}</div>`;
+  });
+  $('#destList').innerHTML = html || '<div class="empty">还没有目的地<br>点击「＋ 目的地」开始规划</div>';
+  renderStats();
+}
+function renderDrawer(){
+  const d = cur(); if (!d) return;
+  $('#drawer').style.setProperty('--c', d.color);
+  const hero = $('#drHero'); hero.dataset.em = d.emoji || '📍';
+  hero.innerHTML = `<div class="dr-top"><button class="back" onclick="exitCity()">← 返回地球</button>
+      <div style="display:flex;gap:6px"><button class="back" onclick="openModal({kind:'dest',editId:'${d.id}'})">✎ 编辑</button><button class="back" onclick="deleteDest('${d.id}')">🗑</button></div></div>
+    <div class="en">${esc(d.en || '')} · ${esc(d.country || '')}</div><h2>${esc(d.emoji || '')} ${esc(d.name)}</h2>
+    <p>${esc(d.intro || '')}</p>
+    <div class="dr-meta"><span>🗓 建议 ${d.days || '?'} 天</span>${d.best ? `<span>🌤 ${esc(d.best)}</span>` : ''}<span>📍 ${d.items.length} 个地点</span></div>`;
+  renderTabs(); renderItems();
+}
+function renderTabs(){
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.f === state.filter));
+  const on = $('.tab.on'), ink = $('#tabInk');
+  if (on){ ink.style.left = on.offsetLeft + 'px'; ink.style.width = on.offsetWidth + 'px'; }
+}
+$$('.tab').forEach(t => t.onclick = () => { state.filter = t.dataset.f; renderTabs(); renderItems(); renderMarkers(); });
+function renderItems(){
+  const d = cur(); if (!d) return;
+  const list = d.items.filter(it => state.filter === 'all' || it.type === state.filter);
+  const stars = r => { r = +r || 0; return '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r)); };
+  $('#items').innerHTML = list.map((it, i) => { const t = TYPES[it.type]; return `
+    <div class="icard ${it.id === state.activeItem ? 'active' : ''}" data-id="${it.id}" style="--c:${t.color};--i:${i}" onclick="focusItem('${it.id}')">
+      <div class="ic-icon">${t.icon}</div>
+      <div class="ic-body"><div class="ic-top"><b>${esc(it.name)}</b><span class="tag">${t.label}</span></div>
+        ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
+        <div class="ic-meta">${it.rating ? `<span class="star">${stars(it.rating)}</span> ${it.rating} · ` : ''}${esc(it.price || '')}</div>
+        ${it.tips ? `<div class="tip">💡 ${esc(it.tips)}</div>` : ''}</div>
+      <div class="ic-act" onclick="event.stopPropagation()">
+        <button title="编辑" onclick="openModal({kind:'${it.type}',destId:'${d.id}',editId:'${it.id}'})">✎</button>
+        <button title="删除" onclick="deleteItem('${it.id}')">🗑</button></div>
+    </div>`; }).join('') || `<div class="empty">这里还空空的 ✨<br>点击下方「＋ 添加地点」<br>收藏你想去的${state.filter === 'all' ? '地方' : TYPES[state.filter].name}</div>`;
+}
+
+/* ======================= 编辑数据 ======================= */
+function moveDest(i, dir){
+  const j = i + dir, ds = state.dests; if (j < 0 || j >= ds.length) return;
+  [ds[i], ds[j]] = [ds[j], ds[i]]; save(); renderList(); refreshGlobe();
+}
+function deleteDest(id){
+  const d = byId(id); if (!d || !confirm(`确定删除「${d.name}」及其所有地点？`)) return;
+  exitCity(); state.dests = state.dests.filter(x => x.id !== id); save(); renderList(); refreshGlobe(); toast('已删除');
+}
+function deleteItem(id){
+  const d = cur(); const it = d?.items.find(x => x.id === id); if (!it || !confirm(`删除「${it.name}」？`)) return;
+  d.items = d.items.filter(x => x.id !== id); if (state.activeItem === id) { state.activeItem = null; popup.remove(); }
+  save(); renderDrawer(); renderMarkers(); renderList();
+}
+
+/* ---------- 弹窗 ---------- */
+let modalCtx = {};
+function openModal(opts = {}){
+  modalCtx = { ...opts };
+  if (opts.kind !== 'dest' && !state.dests.length) { toast('请先添加一个目的地'); opts.kind = 'dest'; modalCtx.kind = 'dest'; }
+  $('#fParent').innerHTML = state.dests.map(d => `<option value="${d.id}">${esc(d.emoji || '')} ${esc(d.name)}</option>`).join('');
+  ['fName','fEmoji','fEn','fCountry','fDays','fBest','fDesc','fPrice','fRating','fTips','fSearch','fLat','fLng'].forEach(k => $('#' + k).value = '');
+  $('#searchRes').innerHTML = ''; $('#fColor').value = '#38bdf8';
+  if (opts.kind === 'dest' && opts.editId){
+    const d = byId(opts.editId);
+    $('#fName').value = d.name; $('#fEmoji').value = d.emoji || ''; $('#fEn').value = d.en || ''; $('#fCountry').value = d.country || '';
+    $('#fDays').value = d.days || ''; $('#fBest').value = d.best || ''; $('#fDesc').value = d.intro || ''; $('#fColor').value = d.color || '#38bdf8';
+    $('#fLat').value = d.lat; $('#fLng').value = d.lng;
+  } else if (opts.editId){
+    const it = byId(opts.destId).items.find(x => x.id === opts.editId);
+    $('#fName').value = it.name; $('#fDesc').value = it.desc || ''; $('#fPrice').value = it.price || ''; $('#fRating').value = it.rating || '';
+    $('#fTips').value = it.tips || ''; $('#fLat').value = it.lat; $('#fLng').value = it.lng;
+  } else if (opts.kind !== 'dest' && state.mode === 'city'){
+    const c = map.getCenter(); $('#fLat').value = c.lat.toFixed(5); $('#fLng').value = c.lng.toFixed(5);
+  }
+  if (opts.kind === 'dest' && !opts.editId){ const palette = ['#38bdf8','#ff5fa2','#a78bfa','#34d399','#fbbf24','#f43f5e','#2dd4bf','#fb923c']; $('#fColor').value = palette[state.dests.length % palette.length]; }
+  $('#fParent').value = opts.destId || state.current || state.dests[0]?.id || '';
+  $('#mTitle').textContent = opts.editId ? '编辑' : '添加新地点';
+  setKind(modalCtx.kind || 'dest');
+  $('#modalWrap').classList.add('show'); setTimeout(() => $('#fName').focus(), 300);
+}
+function setKind(k){
+  if (modalCtx.editId && k !== modalCtx.kind && (k === 'dest') !== (modalCtx.kind === 'dest')) return; // 编辑时不可在目的地/地点间切换
+  modalCtx.kind = k;
+  $$('#mSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const isDest = k === 'dest';
+  $$('.destOnly').forEach(e => e.classList.toggle('hide', !isDest));
+  $$('.itemOnly').forEach(e => e.classList.toggle('hide', isDest));
+  $('#fParentWrap').classList.toggle('hide', isDest);
+  $('#fDescLabel').textContent = isDest ? '城市介绍 / 怎么玩' : (k === 'food' ? '推荐菜 / 口味' : k === 'hotel' ? '酒店亮点' : '玩法介绍');
+  $('#fName').placeholder = isDest ? '例如：京都' : k === 'food' ? '例如：一兰拉面' : k === 'hotel' ? '例如：虹夕诺雅' : '例如：伏见稻荷大社';
+}
+$$('#mSeg button').forEach(b => b.onclick = () => setKind(b.dataset.k));
+function closeModal(){ $('#modalWrap').classList.remove('show'); }
+
+function saveModal(){
+  const name = $('#fName').value.trim(), lat = parseFloat($('#fLat').value), lng = parseFloat($('#fLng').value);
+  if (!name) return toast('⚠️ 请填写名称');
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90) return toast('⚠️ 请设置位置：搜索或在地图上点选');
+  const k = modalCtx.kind;
+  if (k === 'dest'){
+    const data = { name, lat, lng: wrap(lng), emoji: $('#fEmoji').value.trim() || '📍', en: $('#fEn').value.trim(), country: $('#fCountry').value.trim(),
+      days: +$('#fDays').value || '', best: $('#fBest').value.trim(), intro: $('#fDesc').value.trim(), color: $('#fColor').value };
+    if (modalCtx.editId){ Object.assign(byId(modalCtx.editId), data); }
+    else { const d = { id: uid(), items: [], ...data }; state.dests.push(d); modalCtx.newId = d.id; }
+    save(); refreshGlobe(); renderList(); if (state.mode === 'city') renderDrawer();
+    closeModal(); toast(modalCtx.editId ? '✅ 已更新' : `🎉 已添加「${name}」`);
+    if (modalCtx.newId && state.mode === 'globe') setTimeout(() => enterCity(modalCtx.newId), 500);
+  } else {
+    const destId = $('#fParent').value, d = byId(destId);
+    const data = { type: k, name, lat, lng: wrap(lng), desc: $('#fDesc').value.trim(), price: $('#fPrice').value.trim(), rating: +$('#fRating').value || '', tips: $('#fTips').value.trim() };
+    let itemId = modalCtx.editId;
+    if (itemId){ const src = byId(modalCtx.destId); const it = src.items.find(x => x.id === itemId);
+      Object.assign(it, data); if (src.id !== destId){ src.items = src.items.filter(x => x !== it); d.items.push(it); } }
+    else { itemId = uid(); d.items.push({ id: itemId, ...data }); }
+    save(); renderList(); closeModal(); toast(`${TYPES[k].icon} 已保存「${name}」`);
+    const go = () => { state.filter = 'all'; renderDrawer(); renderMarkers(); setTimeout(() => focusItem(itemId), 300); };
+    if (state.current === destId && state.mode === 'city') go(); else enterCity(destId).then(() => setTimeout(go, 2600));
+  }
+}
+
+/* ---------- 位置：搜索 & 点选 ---------- */
+async function searchPlace(){
+  const q = $('#fSearch').value.trim() || $('#fName').value.trim(); if (!q) return toast('请输入要搜索的地名');
+  const box = $('#searchRes'); box.innerHTML = '<div>🔎 搜索中…</div>';
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=zh-CN&q=${encodeURIComponent(q)}`);
+    const list = await r.json();
+    if (!list.length) { box.innerHTML = '<div>没有找到结果，试试换个关键词或用 🎯 点选</div>'; return; }
+    box.innerHTML = list.map((x, i) => `<div data-i="${i}">📍 ${esc(x.display_name)}</div>`).join('');
+    box.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
+      const x = list[+el.dataset.i]; $('#fLat').value = (+x.lat).toFixed(5); $('#fLng').value = (+x.lon).toFixed(5);
+      if (!$('#fName').value.trim()) $('#fName').value = x.display_name.split(',')[0];
+      box.innerHTML = `<div style="color:var(--cyan)">✓ 已选择：${esc(x.display_name.split(',').slice(0, 3).join(','))}</div>`;
+    });
+  } catch(e){ box.innerHTML = '<div>搜索失败（网络问题），请使用 🎯 点选</div>'; }
+}
+$('#fSearch').addEventListener('keydown', e => { if (e.key === 'Enter') searchPlace(); });
+function startPick(){
+  state.picking = true; closeModal(); document.body.classList.add('picking');
+  if (state.mode === 'globe') setAutoRotate(false, true);
+}
+function setPicked(lat, lng){
+  $('#fLat').value = lat.toFixed(5); $('#fLng').value = wrap(lng).toFixed(5);
+  cancelPick(); $('#modalWrap').classList.add('show'); toast('📍 位置已选定');
+}
+function cancelPick(){ state.picking = false; document.body.classList.remove('picking'); if (!$('#modalWrap').classList.contains('show')) $('#modalWrap').classList.add('show'); }
+
+/* ======================= 航班飞行动画 ======================= */
+async function playRoute(){
+  if (state.flying){ state.flying = false; return; }
+  const ds = state.dests; if (ds.length < 2) return toast('至少需要 2 个目的地才能飞行 ✈️');
+  if (state.mode === 'city'){ exitCity(); await sleep(1900); }
+  state.flying = true; document.body.classList.add('flying'); setAutoRotate(false, true); controls.enabled = false;
+  $('#btnPlay').innerHTML = '⏹ <span class="t">停止飞行</span>';
+  globe.pointOfView({ lat: ds[0].lat, lng: ds[0].lng, altitude: 1.9 }, 1600); await sleep(1700);
+  for (let i = 0; i < ds.length - 1 && state.flying; i++){
+    await flyLeg(i, ds[i], ds[i+1], ds.length - 1);
+    if (state.flying){ toast(`🛬 抵达 ${ds[i+1].emoji || ''} ${ds[i+1].name}`, 1500); await sleep(1100); }
+  }
+  const done = state.flying;
+  state.flying = false; state.activeLeg = -1; refreshPaths();
+  document.body.classList.remove('flying'); controls.enabled = true; $('#plane').classList.remove('show');
+  $('#btnPlay').innerHTML = '✈️ <span class="t">播放航线</span>';
+  globe.pointOfView({ altitude: 2.4 }, 2000);
+  if (done) toast(`🎉 环球旅程完成！共 ${fmtKm(ds.slice(0, -1).reduce((s, d, i) => s + km(d, ds[i+1]), 0))}`, 3000);
+  setTimeout(() => setAutoRotate(true, true), 2200);
+}
+function flyLeg(i, a, b, total){
+  return new Promise(res => {
+    state.activeLeg = i; refreshPaths();
+    const { pts, d, maxAlt } = arcPoints(a, b, 240);
+    const dist = km(a, b), dur = 2800 + d * 2600;
+    const plane = $('#plane'), bar = $('#hudBar');
+    $('#hudFrom').textContent = `${a.emoji || ''} ${a.name}`; $('#hudTo').textContent = `${b.emoji || ''} ${b.name}`;
+    const cam = { lat: a.lat, lng: a.lng }; let lastAng = 0; const t0 = performance.now();
+    plane.classList.add('show');
+    const camAlt = 1.5 + maxAlt * 1.4;
+    function frame(now){
+      if (!state.flying) return finish();
+      const t = Math.max(0, Math.min(1, (now - t0) / dur)), e = ease(t);
+      const p = samplePts(pts, e), q = samplePts(pts, Math.min(1, e + 0.006));
+      // 镜头柔和跟随
+      cam.lat += (p[0] - cam.lat) * 0.07; cam.lng = wrap(cam.lng + wrap(p[1] - cam.lng) * 0.07);
+      globe.pointOfView({ lat: cam.lat, lng: cam.lng, altitude: camAlt + Math.sin(Math.PI * t) * 0.25 }, 0);
+      const s = globe.getScreenCoords(p[0], p[1], p[2]), s2 = globe.getScreenCoords(q[0], q[1], q[2]);
+      if (Math.hypot(s2.x - s.x, s2.y - s.y) > 0.3) lastAng = Math.atan2(s2.y - s.y, s2.x - s.x) * 180 / Math.PI;
+      const sc = 0.75 + p[2] * 1.6;
+      plane.style.transform = `translate(${s.x - 17}px,${s.y - 17}px) rotate(${lastAng + 90}deg) scale(${sc})`;
+      bar.style.width = (t * 100) + '%';
+      $('#hudMeta').textContent = `${fmtKm(dist * e)} / ${fmtKm(dist)} · 第 ${i + 1} / ${total} 段 · 巡航高度 ${Math.round(p[2] / maxAlt * 11000).toLocaleString()} m`;
+      if (t < 1) requestAnimationFrame(frame); else finish();
+    }
+    function finish(){
+      plane.classList.remove('show');
+      if (state.flying) globe.pointOfView({ lat: b.lat, lng: b.lng, altitude: 1.9 }, 900);
+      res();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+/* ======================= 导入导出 ======================= */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state.dests, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `travel-atlas-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  toast('⤓ 已导出行程 JSON');
+}
+function importData(input){
+  const f = input.files[0]; if (!f) return;
+  f.text().then(t => { const d = JSON.parse(t); if (!Array.isArray(d)) throw 0;
+    exitCity(); state.dests = d; save(); refreshGlobe(); renderList(); toast(`⤒ 已导入 ${d.length} 个目的地`);
+  }).catch(() => toast('导入失败：文件格式不正确')); input.value = '';
+}
+function resetData(){
+  if (!confirm('恢复为示例数据？你添加的内容会被清除（可先导出备份）')) return;
+  exitCity(); state.dests = structuredClone(SAMPLE); save(); refreshGlobe(); renderList(); toast('↺ 已恢复示例行程');
+}
+
+/* ======================= 键盘 & 启动 ======================= */
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (state.picking) cancelPick();
+  else if ($('#modalWrap').classList.contains('show')) closeModal();
+  else if (state.flying) state.flying = false;
+  else exitCity();
+});
+$('#modalWrap').addEventListener('click', e => { if (e.target.id === 'modalWrap') closeModal(); });
+addEventListener('resize', renderTabs);
+
+refreshGlobe(); renderList();
+</script>
+</body>
+</html>
