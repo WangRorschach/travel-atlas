@@ -1,0 +1,14 @@
+{
+  "name": "travel-atlas",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "test": "node --test tests/core.test.cjs",
+    "test:browser": "playwright test",
+    "icons": "node scripts/icons.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}
