@@ -1,4 +1,4 @@
-const CACHE = 'travel-atlas-routes-v3';
+const CACHE = 'travel-atlas-routes-v3.1';
 const SHELL = [
   './', './index.html', './data.json', './atlas-core.js', './routes.js', './route-snapshots.json', './mobile.css', './install.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './vendor/maplibre-gl.css', './vendor/maplibre-gl.js'
