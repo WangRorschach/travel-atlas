@@ -135,6 +135,9 @@ body.city #drawer{transform:none}
 .ic-meta{font-size:12px;color:var(--muted);margin-top:6px}
 .ic-meta .star{color:#fbbf24;letter-spacing:1px}
 .tip{font-size:12px;margin-top:7px;padding:7px 10px;border-radius:10px;background:rgba(251,191,36,.08);color:#fcd34d;line-height:1.5}
+.navl{float:right;font-size:11.5px;padding:2px 9px;border-radius:10px;background:rgba(56,189,248,.14);color:var(--cyan);text-decoration:none}
+.mob{display:none!important}
+.icard{scroll-margin-top:52px}
 .ic-act{display:flex;flex-direction:column;gap:2px;opacity:0;transition:.2s}
 .icard:hover .ic-act{opacity:1}
 .ic-act button{width:26px;height:26px;border-radius:8px;font-size:13px;color:var(--muted)}
@@ -230,7 +233,33 @@ body.picking .maplibregl-canvas{cursor:crosshair}
 .mpin.active .mlabel i{color:#cbd5e1}
 .dayh .dstat{float:right;font-weight:500;font-size:11.5px;color:#93c5fd}
 .pop small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
-.mini-btn{display:none}
+/* ---------- 全程按天 ---------- */
+.grab{display:none}
+.seg2{display:flex;gap:4px;margin:0 14px 8px;padding:4px;border-radius:12px;background:rgba(255,255,255,.05)}
+.seg2 button{flex:1;padding:7px 0;border-radius:9px;font-size:12.5px;color:var(--muted)}
+.seg2 button.on{background:rgba(255,255,255,.1);color:#fff}
+#tripList{flex:1;overflow-y:auto;padding:2px 12px 14px;overscroll-behavior:contain}
+.tday{margin-bottom:10px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);overflow:hidden}
+.tday.today{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+.td-h{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;text-align:left;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.td-n{width:44px;flex:none;text-align:center;line-height:1.15}
+.td-n b{display:block;font-size:17px;color:var(--c)}.td-n span{font-size:11px;color:var(--muted)}
+.td-t{flex:1;min-width:0}.td-t b{display:block;font-size:14px}
+.td-t small{font-size:11.5px;color:#a9b3cc}.td-t em{font-style:normal;color:#22c55e;font-weight:600}
+.td-go{font-size:12px;color:var(--c);white-space:nowrap}
+.td-its{padding:4px 6px 6px}
+.td-it{display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;border-radius:9px;text-align:left;font-size:13px}
+.td-it:active,.td-it:hover{background:rgba(255,255,255,.06)}
+.td-it .time{width:38px;flex:none;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.td-it i{font-style:normal;width:18px;text-align:center}
+.td-it .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-it.next{background:rgba(34,197,94,.12)}.td-it em{font-style:normal;font-size:10.5px;color:#22c55e;padding:1px 6px;border-radius:8px;border:1px solid #22c55e}
+#days button.far{opacity:.55}#days button b{font-weight:700}
+.dnav{display:flex;gap:4px}.dnav .back{padding:7px 13px;font-size:16px;line-height:1}
+.back:disabled{opacity:.3;pointer-events:none}
+.glabel.clip .pill,.glabel.clip .stem{opacity:0;pointer-events:none}
+.glabel .pill,.glabel .stem{transition:opacity .25s}
+@media (hover:none){ .dcard .ops,.ic-act{opacity:1!important} }
 /* 地图模式下关闭毛玻璃：backdrop-filter 叠在 WebGL 画布上，每帧都要重新模糊，是拖动/缩放卡顿的主要来源 */
 body.city .glass,body.city .maplibregl-popup-content{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.city #drawer{background:rgba(12,17,32,.95)}
@@ -238,8 +267,30 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 #map .maplibregl-canvas{touch-action:none}
 
 @media (max-width:820px){
-  .mini-btn{display:flex}
-  body.dr-min.city #drawer{height:150px}
+  .grab{display:block;flex:none;padding:9px 0 5px;cursor:grab;touch-action:none}
+  .grab i{display:block;width:42px;height:5px;margin:auto;border-radius:3px;background:rgba(255,255,255,.3)}
+  #side,#drawer{transition:height .35s var(--ease),transform .6s var(--ease),opacity .4s}
+  #side.dragging,#drawer.dragging{transition:none}
+  .dr-foot{display:none}
+  .desk{display:none!important}
+  .mob{display:flex!important}
+  body.city #drawer:not([data-snap="2"]) .dr-hero p{display:none}
+  body.city .dr-hero{padding:4px 14px 10px}
+  body.city .dr-hero h2{font-size:19px}
+  body.city .dr-hero .en{font-size:11px;letter-spacing:1px}
+  body.city .dr-hero::after{font-size:80px;top:-6px}
+  .dr-top .back{padding:6px 10px}
+  .tabs{padding:6px 12px 2px}.tab{padding:7px 0}.tab-ink{top:6px;height:33px}
+  #drawer .grab{padding:7px 0 3px}
+  .maplibregl-popup{display:none}
+  #drawer[data-snap="0"] .tabs,#drawer[data-snap="0"] #days,#drawer[data-snap="0"] #items{visibility:hidden}
+  #side[data-snap="0"] #stats,#side[data-snap="0"] #sideSeg{display:none}
+  #side .head{padding:2px 16px 8px}
+  #stats b{font-size:16px}
+  .dbtn.opt,.dsep.opt{display:none}
+  #dock{bottom:calc(12px + env(safe-area-inset-bottom))}
+  .dbtn{padding:10px 13px}
+  #days{scroll-behavior:smooth}
   body.city #brand,body.city #dock{opacity:0;pointer-events:none}
   body.city #styleSw{top:12px}
   .maplibregl-ctrl-top-right{top:58px}
@@ -249,9 +300,9 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
   body.city .dr-meta{display:none}
   body.city .dr-top{margin-bottom:8px}
   #styleSw button{padding:7px 10px}
-  #side{width:calc(100vw - 36px);bottom:auto;max-height:42vh}
-  #drawer{width:auto;left:12px;right:12px;top:auto;height:58vh;bottom:12px;transform:translateY(110%)}
-  body.city #dock{transform:translate(-50%,-62vh)}
+  #side{width:auto;left:10px;right:10px;top:auto;bottom:calc(80px + env(safe-area-inset-bottom));height:50vh;max-height:none;border-radius:20px 20px 16px 16px}
+  body.flying #side,body.side-hide #side,body.city #side{transform:translateY(calc(100% + 100px));opacity:0}
+  #drawer{width:auto;left:8px;right:8px;top:auto;height:52vh;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateY(110%);border-radius:20px 20px 16px 16px}
   .maplibregl-ctrl-top-right{right:10px}
   .dbtn span.t{display:none}
 }
@@ -277,9 +328,12 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 </div>
 
 <aside id="side" class="glass">
-  <div class="head"><h2>✦ 我的行程</h2><button class="dbtn" style="padding:6px 10px;font-size:12px" onclick="openModal({kind:'dest'})">＋ 目的地</button></div>
+  <div class="grab"><i></i></div>
+  <div class="head"><h2>✦ 海南自驾 · 12.30–01.04</h2><button class="dbtn" style="padding:6px 10px;font-size:12px" onclick="openModal({kind:'dest'})">＋ 目的地</button></div>
   <div id="stats"></div>
-  <div id="destList"></div>
+  <div class="seg2" id="sideSeg"><button data-v="days" class="on" onclick="setSideView('days')">🗓 按天</button><button data-v="dests" onclick="setSideView('dests')">🌏 目的地</button></div>
+  <div id="tripList"></div>
+  <div id="destList" class="hide"></div>
 </aside>
 
 <div id="styleSw" class="glass">
@@ -290,6 +344,7 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 </div>
 
 <aside id="drawer" class="glass">
+  <div class="grab"><i></i></div>
   <div class="dr-hero" id="drHero"></div>
   <div class="tabs" id="tabs">
     <div class="tab-ink" id="tabInk"></div>
@@ -312,11 +367,11 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
   <div class="dsep"></div>
   <button class="dbtn on" id="btnRotate" onclick="setAutoRotate(!state.rotate)">🌐 <span class="t">自转</span></button>
   <button class="dbtn" onclick="toggleSide()">☰ <span class="t">行程</span></button>
-  <button class="dbtn" onclick="openModal({kind:state.current?'play':'dest',destId:state.current})">📍 <span class="t">添加</span></button>
-  <div class="dsep"></div>
-  <button class="dbtn" onclick="exportData()" title="导出 JSON">⤓ <span class="t">导出</span></button>
-  <button class="dbtn" onclick="$('#fileIn').click()" title="导入 JSON">⤒ <span class="t">导入</span></button>
-  <button class="dbtn" onclick="resetData()" title="恢复示例">↺</button>
+  <button class="dbtn opt" onclick="openModal({kind:state.current?'play':'dest',destId:state.current})">📍 <span class="t">添加</span></button>
+  <div class="dsep opt"></div>
+  <button class="dbtn opt" onclick="exportData()" title="导出 JSON">⤓ <span class="t">导出</span></button>
+  <button class="dbtn opt" onclick="$('#fileIn').click()" title="导入 JSON">⤒ <span class="t">导入</span></button>
+  <button class="dbtn opt" onclick="resetData()" title="恢复示例">↺</button>
   <div class="dsep"></div>
   <button class="dbtn" id="btnSync" title="点击同步 · 长按设置 GitHub 令牌"><span class="dot"></span>☁ <span class="t" id="syncTxt">同步</span></button>
   <input type="file" id="fileIn" accept=".json" class="hide" onchange="importData(this)">
@@ -380,17 +435,21 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 <script>
 /* ======================= 示例数据 ======================= */
 const SAMPLE = [
- {id:'hgh',name:'杭州',en:'Hangzhou · 出发',country:'浙江',emoji:'🏯',lat:30.2741,lng:120.1551,days:'',date:'12-30',best:'',color:'#38bdf8',
+ {id:'hgh',name:'杭州',en:'Hangzhou · 出发 / 返程',country:'浙江',emoji:'🏯',lat:30.2741,lng:120.1551,days:'',date:'12-30 / 01-04',best:'',color:'#38bdf8',
   roundTrip:true,returnVia:'flight',returnInfo:'GJ8256 · 01-04 18:00 三亚凤凰 → 杭州萧山',
-  intro:'海南环东线自驾之旅的起点：12 月 30 日傍晚从萧山机场飞海口，31 日一早在美兰机场取车，一路自驾到三亚凤凰机场还车，1 月 4 日晚飞回。全程 5 晚：海口 1 → 万宁 2（运动）→ 陵水 1（五指山徒步日）→ 三亚 1。',items:[
-  {id:'h1',type:'trans',name:'杭州萧山国际机场',lat:30.2295,lng:120.4344,day:'12-30',time:'16:30',desc:'CA8511 杭州萧山 → 海口美兰，18:00 起飞。',tips:'建议提前 90 分钟到达机场，带好防晒和泳衣放随身行李',price:'',rating:''}]},
- {id:'hak',name:'海口',en:'Haikou',country:'海南',emoji:'🛬',lat:19.9600,lng:110.4300,days:1,date:'12-30',best:'',color:'#fbbf24',via:'flight',transport:'CA8511 · 12-30 18:00 杭州萧山 → 海口美兰',
-  intro:'晚上落地海口，住美兰机场旁的酒店。第二天一早在美兰机场取租车，走 G98 环岛高速自驾去万宁石梅湾，约 170km、2 小时。',items:[
-  {id:'k1',type:'trans',name:'海口美兰国际机场',lat:19.9349,lng:110.4590,day:'12-30',time:'20:40',desc:'预计 20:30–21:00 落地（以航班实际为准）。',tips:'落地后可直接叫酒店接送或打车，约 10 分钟',price:'',rating:''},
-  {id:'k2',type:'hotel',name:'海口麦客达温德姆酒店（美兰机场店）',lat:19.9480,lng:110.4680,day:'12-30',time:'21:30',desc:'机场旁过夜一晚，第二天出行方便。',tips:'入住时可确认是否有机场/高铁站接送',price:'1 晚',rating:''},
-  {id:'k3',type:'food',name:'早餐：海南粉 / 抱罗粉',lat:19.9470,lng:110.4650,day:'12-31',time:'08:00',desc:'海南第一顿早餐，酸笋、花生、牛肉干，一碗下去很满足。',tips:'酒店早餐或附近粉店都可以',price:'¥15–25',rating:''},
-  {id:'k4',type:'trans',name:'美兰机场 · 取租车',lat:19.9380,lng:110.4600,day:'12-31',time:'08:45',desc:'在美兰机场租车点取车（提前在 App 预订“海口美兰取车、三亚凤凰机场还车”的异地还车）。',tips:'检查车况拍照；异地还车费提前问清；选 SUV 或底盘稍高的车，上五指山更舒服',price:'约 ¥200–350/天 + 异地还车费',rating:''},
-  {id:'k5',type:'trans',name:'自驾：海口 → 万宁石梅湾（G98 环岛高速）',lat:18.6630,lng:110.2990,day:'12-31',time:'09:15',desc:'约 170km、2 小时，一路东线高速。中途可在琼海服务区休息一下。',tips:'高速限速 120 注意测速；11:15 左右到石梅湾',price:'油费 + 过路费（海南高速免费）',rating:''}]},
+  intro:'12 月 30 日下午从杭州出发，傍晚飞海口；31 日早上在美兰机场取车，沿东线一路自驾到三亚，1 月 4 日在凤凰机场还车飞回杭州。全程 6 天 5 晚：海口 1 → 万宁 2（运动）→ 陵水 1（五指山徒步日）→ 三亚 1。',items:[
+  {id:'h0',type:'trans',name:'杭州出发 · 出门前检查行李',lat:30.2741,lng:120.1551,day:'12-30',time:'14:45',desc:'出门前对一遍清单：身份证、驾驶证（租车必须带，电子驾照也可以）、信用卡（租车押金用）；泳衣、冲浪防晒衣、登山鞋、头灯、手套、充电宝、防晒霜。',tips:'15:00 出门：地铁 7 号线或打车到萧山机场约 50–60 分钟（打车约 ¥100+）。海南白天 25℃ 左右，杭州出门穿外套，到了脱下来塞进随身包',price:'',rating:''},
+  {id:'h1',type:'trans',name:'杭州萧山国际机场 · 值机托运',lat:30.2295,lng:120.4344,day:'12-30',time:'16:00',desc:'CA8511 杭州萧山 → 海口美兰，18:00 起飞。值机托运：登山杖、刀具等必须托运，充电宝放随身行李。',tips:'起飞前 45 分钟截止值机，提前 2 小时到最从容；元旦前客流大，安检可能要排队',price:'',rating:''},
+  {id:'h2',type:'food',name:'机场晚餐（登机前吃饱）',lat:30.2318,lng:120.4385,day:'12-30',time:'16:45',desc:'航班正好在饭点，飞机上只有简餐，过了安检在航站楼好好吃一顿。',tips:'17:30 开始登机，留意登机口变更',price:'¥50–80',rating:''},
+  {id:'h3',type:'trans',leg:'flight',name:'返程落地 · 杭州萧山',lat:30.2295,lng:120.4344,day:'01-04',time:'20:45',desc:'GJ8256 三亚 18:00 起飞，约 2h45 后落地萧山（以航班实际为准）。',tips:'杭州晚上只有几度，外套放随身行李，一落地就穿上',price:'',rating:''},
+  {id:'h4',type:'trans',name:'到家 🏠 旅程结束',lat:30.2741,lng:120.1551,day:'01-04',time:'21:45',desc:'打车或坐地铁回家。',tips:'',price:'',rating:''}]},
+ {id:'hak',name:'海口',en:'Haikou · 落地 + 取车',country:'海南',emoji:'🛬',lat:19.9600,lng:110.4300,days:1,date:'12-30 ~ 12-31',best:'',color:'#fbbf24',via:'flight',transport:'CA8511 · 12-30 18:00 杭州萧山 → 海口美兰',
+  intro:'Day1 晚上落地海口，住美兰机场旁，不折腾。Day2 早上吃碗海南粉，在美兰机场取车，走 G98 东线高速自驾 2 小时到万宁石梅湾，中午前到。',items:[
+  {id:'k1',type:'trans',leg:'flight',name:'海口美兰国际机场 · 落地',lat:19.9349,lng:110.4590,day:'12-30',time:'20:40',desc:'CA8511 预计 20:40 落地（以航班实际为准），取行李约 20 分钟。',tips:'落地后打电话叫酒店接驳车，或打车约 10 分钟',price:'',rating:''},
+  {id:'k2',type:'hotel',name:'海口麦客达温德姆酒店（美兰机场店）',lat:19.9480,lng:110.4680,day:'12-30',time:'21:20',desc:'在机场旁住一晚，第二天取车方便。',tips:'入住时确认早餐时间和机场接送；23:00 前睡，明早 07:30 起',price:'1 晚',rating:''},
+  {id:'k3',type:'food',name:'早餐：海南粉 / 抱罗粉',lat:19.9470,lng:110.4650,day:'12-31',time:'07:45',desc:'海南第一顿早餐：酸笋、花生、牛肉干，一碗下去很满足。',tips:'吃酒店早餐或去附近粉店都可以；08:20 退房去机场',price:'¥15–25',rating:''},
+  {id:'k4',type:'trans',name:'美兰机场 · 取租车',lat:19.9380,lng:110.4600,day:'12-31',time:'08:30',desc:'在美兰机场租车点取车（提前在 App 预订“海口美兰取车、三亚凤凰机场还车”的异地还车），办手续 + 验车约 30 分钟。',tips:'绕车拍一圈照片留证；异地还车费提前问清；选 SUV 或底盘稍高的车，上五指山更舒服；导航设好“石梅湾”',price:'约 ¥200–350/天 + 异地还车费',rating:''},
+  {id:'k5',type:'trans',name:'自驾：海口 → 万宁石梅湾（G98 环岛高速）',lat:18.6630,lng:110.2990,day:'12-31',time:'09:00',desc:'约 170km、2 小时，一路走东线高速。中途在琼海 / 博鳌服务区休息 10 分钟。',tips:'海南高速不收过路费（费用已含在油价里），限速 120，注意测速；11:15 左右到石梅湾',price:'油费约 ¥100',rating:''}]},
  {id:'wn',name:'万宁',en:'Wanning · 石梅湾 / 日月湾',country:'海南',emoji:'🏄',lat:18.6650,lng:110.2950,days:2,date:'12-31 ~ 01-01',best:'冬季东北季风 = 日月湾冲浪季',color:'#34d399',via:'drive',transport:'12-31 海口美兰 → 石梅湾 自驾约 2h（G98）',
   intro:'两天运动主场。Day2（12-31）：石梅湾桨板浮潜 + 黄昏跑；Day3（01-01）：日出晨跑 → 日月湾冲浪课 → 滨海公路骑行 → 神州半岛日落。冬季日月湾浪稳，是国内最好的冲浪季。全程自驾，两天都开车在石梅湾、日月湾、神州半岛之间移动，单程 10–25 分钟。',items:[
   {id:'w2',type:'hotel',name:'万宁 EnjoyVilla 享墅 · 秘境疗愈民宿（石梅湾店）',lat:18.6630,lng:110.2990,day:'12-31',time:'11:15',desc:'连住 2 晚，先寄存行李。顺便请民宿代订明早的冲浪课和今天下午的桨板。',tips:'问一下是否能 05:30 提前退房（01-02 要早出发去五指山），早餐能否打包',price:'2 晚',rating:''},
@@ -417,15 +476,20 @@ const SAMPLE = [
   {id:'l6',type:'hotel',name:'之南海景酒店（陵水南湾猴岛店）',lat:18.4080,lng:110.0250,day:'01-02',time:'18:30',desc:'住 1 晚，海景房，好好恢复体力。',tips:'热水澡 + 拉伸；问酒店有没有按摩/泡池',price:'1 晚',rating:''},
   {id:'l7',type:'food',name:'新村港 · 疍家渔排海鲜',lat:18.4080,lng:109.9750,day:'01-02',time:'19:30',desc:'坐小船上海上渔排，现捞现做，离酒店约 10 分钟车程。',tips:'先问清海鲜单价和加工费再下单',price:'¥150/人',rating:4.5},
   {id:'l8',type:'play',name:'南湾猴岛 · 跨海缆车',lat:18.4050,lng:110.0150,day:'01-03',time:'09:30',desc:'睡个懒觉，上午坐跨海缆车去猴岛，看海上渔排和猕猴，轻松的恢复日。',tips:'猴子会抢东西，看好手机、眼镜和零食',price:'约 ¥150',rating:4.3}]},
- {id:'syx',name:'三亚',en:'Sanya · 海棠湾',country:'海南',emoji:'🌴',lat:18.3050,lng:109.7300,days:1,date:'01-03 ~ 01-04',best:'',color:'#a78bfa',via:'drive',transport:'01-03 陵水 → 海棠湾 自驾约 50min',
+ {id:'syx',name:'三亚',en:'Sanya · 海棠湾',country:'海南',emoji:'🌴',lat:18.3050,lng:109.7300,days:1,date:'01-03 ~ 01-04',best:'',color:'#a78bfa',via:'drive',transport:'01-03 陵水 → 海棠湾 自驾约 1h',
   intro:'最后一站住海棠湾，逛免税城。还想运动的话，可以去蜈支洲岛潜水，或者 4 号上午去后海再冲一次浪，傍晚从凤凰机场飞回杭州。',items:[
-  {id:'y1',type:'trans',name:'自驾：陵水 → 海棠湾',lat:18.4080,lng:110.0250,day:'01-03',time:'12:00',desc:'车程约 50 分钟。',tips:'',price:'',rating:''},
-  {id:'y2',type:'hotel',name:'三亚不野 · BUYE 民宿（海棠湾免税城店）',lat:18.3020,lng:109.7230,day:'01-03',time:'13:00',desc:'住 1 晚，走路就能到免税城。',tips:'',price:'1 晚',rating:''},
-  {id:'y3',type:'sport',name:'蜈支洲岛 · 体验潜水（可选）',lat:18.3120,lng:109.7640,day:'01-03',time:'14:30',desc:'国内能见度最好的潜水点之一，有教练带的体验潜水，也可以只浮潜。',tips:'潜水后 24 小时内不能坐飞机。3 号潜水、4 号傍晚飞，时间刚好够，但请严格遵守，或者只浮潜',price:'岛票 + 潜水约 ¥600+',rating:4.6},
-  {id:'y4',type:'play',name:'海棠湾国际免税城',lat:18.3000,lng:109.7200,day:'01-03',time:'19:00',desc:'国内最大的免税店之一，可以买化妆品、香水、电子产品。',tips:'提货方式（离岛提货 / 邮寄）结账时要选好',price:'',rating:4.4},
-  {id:'y5',type:'sport',name:'后海村冲浪（可选）',lat:18.2760,lng:109.7250,day:'01-04',time:'09:00',desc:'三亚的冲浪小村，浪比日月湾温和，适合巩固一下前两天学的冲浪。',tips:'冲完洗澡、收拾行李，中午前退房',price:'约 ¥300–500',rating:4.6},
-  {id:'y6',type:'food',name:'午餐：海南鸡饭 + 清补凉',lat:18.2780,lng:109.7230,day:'01-04',time:'12:30',desc:'离开海南前再吃一次招牌：文昌鸡饭和清补凉。',tips:'',price:'¥60',rating:''},
-  {id:'y7',type:'trans',name:'三亚凤凰机场 · 还车 + GJ8256',lat:18.3029,lng:109.4122,day:'01-04',time:'16:00',desc:'GJ8256 三亚凤凰 → 杭州萧山，18:00 起飞。海棠湾自驾到机场约 50 分钟，先去租车点还车。',tips:'还车、托运、免税提货都要时间，建议 16 点前到机场',price:'',rating:''}]}
+  {id:'y1',type:'trans',name:'自驾：陵水 → 海棠湾（约 1h）',lat:18.4080,lng:110.0250,day:'01-03',time:'11:45',desc:'从猴岛回来退房出发，走 G98 约 60km、1 小时。',tips:'酒店一般 12:00 退房，可以去猴岛前先把行李放车上',price:'',rating:''},
+  {id:'y2',type:'hotel',name:'三亚不野 · BUYE 民宿（海棠湾免税城店）',lat:18.3020,lng:109.7230,day:'01-03',time:'12:50',desc:'住 1 晚，走路就能到免税城。先寄存行李，14:00 后入住。',tips:'',price:'1 晚',rating:''},
+  {id:'y8',type:'food',name:'午餐：海南椰子鸡',lat:18.3042,lng:109.7262,day:'01-03',time:'13:00',desc:'椰子水打底的清汤鸡锅，清甜不腻；下午要下水，吃清淡点。',tips:'14:00 出发去蜈支洲岛码头（约 15 分钟）',price:'¥80/人',rating:''},
+  {id:'y3',type:'sport',name:'蜈支洲岛 · 体验潜水（可选）',lat:18.3120,lng:109.7640,day:'01-03',time:'14:30',desc:'国内海水能见度最好的潜水点之一，教练带着体验潜水，不想潜也可以只浮潜。上岛 + 潜水大约 3 小时。',tips:'末班船约 17:30 回码头。潜水后 24 小时内不能坐飞机：最晚 16:00 前结束潜水，到 4 号 18:00 起飞就超过 24 小时；不放心就只浮潜',price:'岛票 + 潜水约 ¥600+',rating:4.6},
+  {id:'y9',type:'food',name:'晚餐：海棠湾海鲜 / 糟粕醋火锅',lat:18.2960,lng:109.7160,day:'01-03',time:'18:30',desc:'最后一晚吃顿好的：糟粕醋火锅酸辣开胃，再点几样海鲜。',tips:'',price:'¥120/人',rating:''},
+  {id:'y4',type:'play',name:'海棠湾国际免税城',lat:18.3000,lng:109.7200,day:'01-03',time:'19:45',desc:'国内最大的免税店之一，可以买化妆品、香水、电子产品，逛到 22:00 关门。',tips:'结账时选好提货方式（离岛提货或邮寄）；选离岛提货的话，明天到凤凰机场再提',price:'',rating:4.4},
+  {id:'y10',type:'food',name:'早餐 + 收拾行李',lat:18.3032,lng:109.7245,day:'01-04',time:'08:00',desc:'吃完早餐先把行李收拾好，冲完浪回来直接退房。',tips:'08:40 出发去后海（约 20 分钟）',price:'',rating:''},
+  {id:'y5',type:'sport',name:'后海村冲浪（可选）',lat:18.2760,lng:109.7250,day:'01-04',time:'09:00',desc:'三亚的冲浪小村，浪比日月湾温和，适合把前两天学的冲浪再巩固一下。冲 2 小时。',tips:'11:15 结束，回民宿冲澡',price:'约 ¥300–500',rating:4.6},
+  {id:'y11',type:'hotel',name:'回民宿冲澡 · 退房',lat:18.3020,lng:109.7230,day:'01-04',time:'11:45',desc:'冲澡换衣服，退房，行李装车。',tips:'可以跟民宿申请延迟到 13:00 退房',price:'',rating:''},
+  {id:'y6',type:'food',name:'午餐：海南鸡饭 + 清补凉',lat:18.2990,lng:109.7180,day:'01-04',time:'12:30',desc:'离开海南前再吃一次招牌：文昌鸡饭和清补凉。',tips:'',price:'¥60',rating:''},
+  {id:'y12',type:'play',name:'海棠湾沙滩 · 最后看一眼海',lat:18.3150,lng:109.7480,day:'01-04',time:'13:30',desc:'找家海边咖啡馆坐坐，或者在沙滩上走走，悠闲地收尾。',tips:'15:00 准时出发去机场',price:'',rating:''},
+  {id:'y7',type:'trans',name:'三亚凤凰机场 · 还车 + GJ8256',lat:18.3029,lng:109.4122,day:'01-04',time:'16:00',desc:'15:00 从海棠湾出发，约 50 分钟到机场；先在附近加满油，16:00 到租车点还车，再去值机、提免税品。GJ8256 18:00 起飞。',tips:'还车、托运、免税提货都要时间，16:00 前一定要到机场',price:'',rating:''}]}
 ];
 
 const TYPES = {
@@ -505,7 +569,7 @@ function toast(msg, ms = 2200){ const t = $('#toast'); t.textContent = msg; t.cl
 
 /* ======================= 状态 ======================= */
 function load(){ try { const d = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(d) && d.length) return d; } catch(e){} return structuredClone(SAMPLE); }
-const state = { dests: load(), current: null, mode: 'globe', filter: 'plan', day: 'all', flying: false, picking: false, rotate: true, activeLeg: -1, activeItem: null, routes: [] };
+const state = { dests: load(), current: null, mode: 'globe', filter: 'plan', day: 'all', sideView: 'days', flying: false, picking: false, rotate: true, activeLeg: -1, activeItem: null, routes: [] };
 const byId = id => state.dests.find(d => d.id === id);
 const cur = () => byId(state.current);
 function save(){ localStorage.setItem(STORE, JSON.stringify(state.dests)); renderStats(); Sync.dirty(); }
@@ -598,7 +662,17 @@ setTimeout(() => $('#loader').classList.add('done'), 6000);
 
 try { globe.renderer().setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); } catch(e){}
 const controls = globe.controls();
+let lblAt = 0;
+function declutter(){
+  const kept = [];
+  $$('.glabel').forEach(el => { const p = el.querySelector('.pill'); if (!p) return;
+    if (el.style.opacity === '0'){ el.classList.remove('clip'); return; }
+    const r = p.getBoundingClientRect(), hit = kept.some(k => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2);
+    el.classList.toggle('clip', hit); if (!hit) kept.push(r); });
+}
+const declutterSoon = () => { const t = performance.now(); if (t - lblAt < 140) return; lblAt = t; requestAnimationFrame(declutter); };
 controls.autoRotate = true; controls.autoRotateSpeed = 0.45; controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.addEventListener('change', declutterSoon);
 controls.addEventListener('start', () => { if (state.rotate && !state.flying) setAutoRotate(false, true); });
 globe.pointOfView({ lat: 25, lng: 112, altitude: 4.2 }, 0);
 setTimeout(() => globe.pointOfView(overviewPOV(), 2600), 400);
@@ -665,8 +739,8 @@ const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)
 function dayRuns(seg){
   const runs = []; let run = [seg[0]];
   for (let i = 1; i < seg.length; i++){
-    const a = seg[i-1], b = seg[i];
-    if (a.leg === 'hike' || b.leg === 'hike'){ if (run.length > 1) runs.push({ kind: 'drive', pts: run }); runs.push({ kind: 'hike', pts: [a, b] }); run = [b]; }
+    const a = seg[i-1], b = seg[i], k = b.leg === 'flight' ? 'flight' : (a.leg === 'hike' || b.leg === 'hike') ? 'hike' : null;
+    if (k){ if (run.length > 1) runs.push({ kind: 'drive', pts: run }); runs.push({ kind: k, pts: [a, b] }); run = [b]; }
     else run.push(b);
   }
   if (run.length > 1) runs.push({ kind: 'drive', pts: run });
@@ -709,7 +783,7 @@ function setStyle(k){
   $$('#styleSw button').forEach(x => x.classList.toggle('on', x.dataset.s === k));
   map.setStyle(SK().style, { diff: false });
   if (SK().raster && map.getPitch() > 35) map.easeTo({ pitch: PITCH(), duration: 500 });
-  if (wasGcj !== SK().gcj){ renderMarkers(); if (state.activeItem) { const it = cur()?.items.find(x => x.id === state.activeItem); it && popup.setLngLat(toMap(it)); } }
+  if (wasGcj !== SK().gcj){ renderMarkers(); if (state.activeItem) { const it = allItems().find(x => x.id === state.activeItem); it && popup.setLngLat(toMap(it)); } }
 }
 $$('#styleSw button').forEach(b => b.onclick = () => setStyle(b.dataset.s));
 
@@ -718,8 +792,19 @@ const popup = new maplibregl.Popup({ offset: 34, closeButton: false, maxWidth: '
 
 // 当前目的地按日程排序后的地点（编号固定）、按 tab/日期筛选后的可见地点
 const sortedItems = d => d.items.slice().sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1);
-const numOf = (d, id) => sortedItems(d).findIndex(x => x.id === id) + 1;
-const visibleItems = d => sortedItems(d).filter(it => (state.filter === 'plan' || it.type === state.filter) && (state.day === 'all' || it.day === state.day));
+const allItems = () => state.dests.flatMap(d => d.items);
+const ownerOf = id => state.dests.find(d => d.items.some(x => x.id === id));
+const bySort = (a, b) => sortKey(a) < sortKey(b) ? -1 : 1;
+const tripDays = () => [...new Set(allItems().map(x => x.day).filter(Boolean))].sort((a, b) => dayKey(a) < dayKey(b) ? -1 : 1);
+const dayItems = day => allItems().filter(x => x.day === day).sort(bySort);
+const dayDests = day => [...new Set(dayItems(day).map(x => ownerOf(x.id)))];
+function dayMain(day){ const its = dayItems(day), cnt = new Map(); its.forEach(x => { const o = ownerOf(x.id); cnt.set(o, (cnt.get(o) || 0) + 1); });
+  let best = null; cnt.forEach((n, o) => { if (!best || n >= cnt.get(best)) best = o; }); return best; }
+const dayNum = day => +(dayLabel(day).match(/Day (\d+)/) || [])[1] || 0;
+// 「全部」= 当前目的地的全部地点；选中某天 = 全行程这一天的所有安排（可跨目的地，如 Day1 杭州 → 海口）
+const planBase = d => state.day === 'all' ? (d ? sortedItems(d) : []) : dayItems(state.day);
+const numOf = (d, id) => planBase(d).findIndex(x => x.id === id) + 1;
+const visibleItems = d => planBase(d).filter(it => state.filter === 'plan' || it.type === state.filter);
 
 function addRouteLayers(){
   if (!map.getSource('route')) map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -742,7 +827,7 @@ function updateRoute(){
       const seg = pts.filter(p => p.day === day && p.time); if (seg.length < 2) return;
       const col = PAL[i % PAL.length]; stats[day] = { km: 0, min: 0, wait: false };
       dayRuns(seg).forEach(r => {
-        if (r.kind === 'hike'){ features.push({ type: 'Feature', properties: { k: 'hike', c: '#16a34a' }, geometry: { type: 'LineString', coordinates: r.pts.map(toMap) } }); return; }
+        if (r.kind !== 'drive'){ features.push({ type: 'Feature', properties: { k: r.kind, c: r.kind === 'hike' ? '#16a34a' : '#8b5cf6' }, geometry: { type: 'LineString', coordinates: r.pts.map(toMap) } }); return; }
         const rd = roadCache[roadKey(r.pts)];
         if (rd){ stats[day].km += rd.km; stats[day].min += rd.min;
           features.push({ type: 'Feature', properties: { k: 'drive', c: col }, geometry: { type: 'LineString', coordinates: rd.c.map(([lng, lat]) => toMap({ lng, lat })) } }); }
@@ -773,19 +858,25 @@ function renderMarkers(){
 }
 function cityCamera(d){
   const vis = visibleItems(d), pts = vis.length ? vis : d.items.length ? d.items : [d];
-  if (pts.length === 1) return { center: toMap(pts[0]), zoom: 14 };
+  if (pts.length === 1) return { center: toMap(pts[0]), zoom: 14, padding: isMob() ? mapPad() : NOPAD };
   const b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend(toMap(p)));
-  const wide = innerWidth > 820, min = document.body.classList.contains('dr-min');
-  const cam = map.cameraForBounds(b, { padding: wide ? { top: 90, bottom: 90, left: 70, right: 460 } : { top: 70, bottom: min ? 170 : innerHeight * .56, left: 36, right: 36 }, maxZoom: 15.5 });
-  return cam ? { center: cam.center, zoom: cam.zoom } : { center: toMap(d), zoom: 11 };
+  const cam = map.cameraForBounds(b, { padding: mapPad(), maxZoom: 15.5 });
+  return cam ? { center: cam.center, zoom: cam.zoom, padding: NOPAD } : { center: toMap(d), zoom: 11, padding: NOPAD };
+}
+const isMob = () => innerWidth <= 820;
+const NOPAD = { top: 0, bottom: 0, left: 0, right: 0 };
+function mapPad(){
+  if (!isMob()) return { top: 90, bottom: 90, left: 70, right: 460 };
+  const h = $('#drawer').getBoundingClientRect().height || innerHeight * .5;
+  return { top: 64, bottom: Math.min(h + 18, innerHeight - 180), left: 34, right: 34 };
 }
 function fitCity(dur = 1200){ const d = cur(); if (!d) return; popup.remove(); state.activeItem = null; syncActive();
   map.flyTo({ ...cityCamera(d), pitch: PITCH(), bearing: 0, duration: dur, essential: true }); }
 
-async function enterCity(id){
+async function enterCity(id, day = 'all'){
   const d = byId(id); if (!d) return;
   const wasCity = state.mode === 'city';
-  state.current = id; state.filter = 'plan'; state.day = 'all'; state.activeItem = null; state.mode = 'city';
+  state.current = id; state.filter = 'plan'; state.day = day; state.activeItem = null; state.mode = 'city';
   popup.remove(); renderDrawer(); renderList();
   if (wasCity){ renderMarkers(); map.flyTo({ ...cityCamera(d), pitch: PITCH(), bearing: 0, duration: 1800, curve: 1.5, essential: true }); return; }
   setAutoRotate(false, true);
@@ -810,16 +901,23 @@ function exitCity(){
 }
 
 function focusItem(id){
-  const d = cur(); const it = d?.items.find(x => x.id === id); if (!it) return;
-  if (!visibleItems(d).some(x => x.id === id)){ state.day = 'all'; state.filter = 'plan'; renderTabs(); renderItems(); renderMarkers(); }
+  const it = allItems().find(x => x.id === id); if (!it) return;
+  if (!visibleItems(cur()).some(x => x.id === id)){
+    state.filter = 'plan'; state.day = it.day || 'all';
+    if (state.day === 'all') state.current = ownerOf(id).id; else state.current = dayMain(state.day).id;
+    renderDrawer(); renderMarkers();
+  }
+  const d = cur();
   state.activeItem = id; syncActive();
   const c = toMap(it), dist = map.getCenter().distanceTo(new maplibregl.LngLat(c[0], c[1]));
-  map.flyTo({ center: c, zoom: Math.max(15, Math.min(16.5, map.getZoom())), pitch: PITCH(true), duration: dist > 30000 ? 1600 : 900, curve: 1.3, essential: true });
+  map.flyTo({ center: c, zoom: Math.max(15, Math.min(16.5, map.getZoom())), pitch: PITCH(true), padding: isMob() ? mapPad() : NOPAD, duration: dist > 30000 ? 1600 : 900, curve: 1.3, essential: true });
   const t = TYPES[it.type], g = wgs2gcj(it.lng, it.lat);
   popup.setLngLat(c).setHTML(`<div class="pop"><b>${numOf(d, id)}. ${t.icon} ${esc(it.name)}</b>${it.day ? `<small>${esc(it.day)} ${esc(it.time || '')}</small>` : ''}<p>${esc(it.desc || '')}</p>
     <a href="https://uri.amap.com/marker?position=${g[0].toFixed(6)},${g[1].toFixed(6)}&name=${encodeURIComponent(it.name)}&coordinate=gaode&callnative=1" target="_blank">🧭 高德导航 →</a></div>`).addTo(map);
   $(`.icard[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+function navUrl(it){ const g = wgs2gcj(it.lng, it.lat);
+  return `https://uri.amap.com/marker?position=${g[0].toFixed(6)},${g[1].toFixed(6)}&name=${encodeURIComponent(it.name)}&coordinate=gaode&callnative=1`; }
 function syncActive(){
   $$('.icard').forEach(c => c.classList.toggle('active', c.dataset.id === state.activeItem));
   markers.forEach(m => m.getElement().classList.toggle('active', m._id === state.activeItem));
@@ -828,8 +926,8 @@ function syncActive(){
 /* ======================= 渲染 UI ======================= */
 function renderStats(){
   const items = state.dests.reduce((s, d) => s + d.items.length, 0);
-  const dist = state.dests.slice(0, -1).reduce((s, d, i) => s + km(d, state.dests[i+1]), 0);
-  $('#stats').innerHTML = `<div><b>${state.dests.length}</b><span>目的地</span></div><div><b>${items}</b><span>收藏地点</span></div><div><b>${Math.round(dist/1000*10)/10}k</b><span>飞行公里</span></div>`;
+  const dist = (state.routes || []).reduce((s, r) => s + (r.road ? r.road.km : km(r.from, r.to)), 0);
+  $('#stats').innerHTML = `<div><b>${tripDays().length}</b><span>天</span></div><div><b>${items}</b><span>个安排</span></div><div><b>${Math.round(dist).toLocaleString()}</b><span>总里程 km</span></div>`;
 }
 function renderList(){
   const ds = state.dests; let html = '';
@@ -837,7 +935,7 @@ function renderList(){
     const c = t => d.items.filter(x => x.type === t).length;
     html += `<div class="dcard ${d.id === state.current ? 'active' : ''}" style="--c:${d.color};--i:${i*2}" onclick="enterCity('${d.id}')">
       <div class="em">${esc(d.emoji || '📍')}</div>
-      <div class="info"><b>${esc(d.name)}</b><span>${esc(d.country || '')} · ${d.days || '?'} 天${i === 0 ? ' · 起点' : ''}</span>
+      <div class="info"><b>${esc(d.name)}</b><span>${esc(d.country || '')} · ${d.days ? d.days + ' 天' : i === 0 ? '出发 / 返程' : '途经'}${d.date ? ' · ' + esc(d.date) : ''}</span>
         <div class="chips"><span class="chip">🏄 ${c('sport')}</span><span class="chip">🎡 ${c('play')}</span><span class="chip">🍜 ${c('food')}</span><span class="chip">🏨 ${c('hotel')}</span></div></div>
       <div class="ops" onclick="event.stopPropagation()">
         <button title="上移" onclick="moveDest(${i},-1)">▲</button>
@@ -848,26 +946,81 @@ function renderList(){
       html += `<div class="leg" style="--i:${i*2+1}">${VIA[b.via || 'flight'].icon} ${rd ? `自驾 ${Math.round(rd.km)} km · ${fmtDur(rd.min)}` : fmtKm(km(d, b))}</div>`; }
   });
   $('#destList').innerHTML = html || '<div class="empty">还没有目的地<br>点击「＋ 目的地」开始规划</div>';
-  renderStats();
+  renderStats(); renderTrip();
+}
+
+/* ---------- 全程按天日程（手机主入口） ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+const todayKey = () => { const n = new Date(); return `${pad2(n.getMonth() + 1)}-${pad2(n.getDate())}`; };
+const nowHM = () => { const n = new Date(); return `${pad2(n.getHours())}:${pad2(n.getMinutes())}`; };
+let tripT = 0; const schedTrip = () => { clearTimeout(tripT); tripT = setTimeout(() => { renderTrip(); renderStats(); }, 250); };
+function dayDrive(day){
+  const seg = dayItems(day).filter(x => x.time); if (seg.length < 2) return null;
+  let k = 0, m = 0, miss = false;
+  dayRuns(seg).forEach(r => { if (r.kind !== 'drive') return; const key = roadKey(r.pts), rd = roadCache[key];
+    if (rd){ k += rd.km; m += rd.min; } else if (!roadFailed.has(key)){ miss = true; road(r.pts).then(schedTrip); } });
+  return { km: k, min: m, miss };
+}
+function renderTrip(){
+  const box = $('#tripList'); if (!box) return;
+  const days = tripDays(), today = todayKey(), inTrip = days.includes(today);
+  const nextId = inTrip ? dayItems(today).find(x => x.time && x.time >= nowHM())?.id : null;
+  box.innerHTML = days.map(day => {
+    const its = dayItems(day), ds = dayDests(day), main = dayMain(day), st = dayDrive(day), lb = dayLabel(day).split(' · ')[0].split(' ');
+    const drive = st && st.km > 0.3 ? `🚗 ${Math.round(st.km)} km · ${fmtDur(st.min)}` : st?.miss ? '🚗 计算中…' : '';
+    const fly = its.some(x => x.leg === 'flight') ? '✈️ 航班' : '';
+    return `<div class="tday ${day === today ? 'today' : ''}" style="--c:${main?.color || '#38bdf8'}" data-day="${day}">
+      <button class="td-h" onclick="openDay('${day}')">
+        <div class="td-n"><b>D${dayNum(day)}</b><span>${lb[0]}</span></div>
+        <div class="td-t"><b>${ds.map(d => `${esc(d.emoji || '')} ${esc(d.name)}`).join(' → ')}</b>
+          <small>${lb[1] || ''}${day === today ? ' · <em>今天</em>' : ''}${fly ? ' · ' + fly : ''}${drive ? ' · ' + drive : ''}</small></div>
+        <span class="td-go">地图 ›</span></button>
+      <div class="td-its">${its.map(it => `<button class="td-it ${it.id === nextId ? 'next' : ''}" onclick="openItem('${it.id}')">
+        <span class="time">${esc(it.time || '备选')}</span><i>${TYPES[it.type].icon}</i><span class="nm">${esc(it.name)}</span>${it.id === nextId ? '<em>下一项</em>' : ''}</button>`).join('')}</div>
+    </div>`; }).join('') || '<div class="empty">还没有带日期的安排</div>';
+  if (inTrip && !renderTrip._scrolled){ renderTrip._scrolled = true; box.querySelector('.tday.today')?.scrollIntoView({ block: 'start' }); }
+}
+function setSideView(v){ state.sideView = v;
+  $$('#sideSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#tripList').classList.toggle('hide', v !== 'days'); $('#destList').classList.toggle('hide', v !== 'dests'); }
+function openDay(day){ const m = dayMain(day); if (!m) return;
+  if (state.mode === 'city') return setDay(day);
+  enterCity(m.id, day); }
+async function openItem(id){ const it = allItems().find(x => x.id === id); if (!it) return;
+  if (state.mode !== 'city'){ await enterCity((it.day ? dayMain(it.day) : ownerOf(id)).id, it.day || 'all'); await sleep(900); }
+  focusItem(id); }
+function stepDay(dir){
+  const days = tripDays(); if (!days.length) return; let i = days.indexOf(state.day);
+  if (i < 0){ const own = sortedItems(cur()).map(x => x.day).filter(Boolean); i = days.indexOf(dir > 0 ? own[0] : own[own.length - 1]) - dir; }
+  const j = Math.max(0, Math.min(days.length - 1, i + dir)); if (days[j] !== state.day) setDay(days[j]);
 }
 function renderDrawer(){
   const d = cur(); if (!d) return;
   $('#drawer').style.setProperty('--c', d.color);
   const hero = $('#drHero'); hero.dataset.em = d.emoji || '📍';
-  hero.innerHTML = `<div class="dr-top"><button class="back" onclick="exitCity()">← 返回地球</button>
-      <div style="display:flex;gap:6px"><button class="back mini-btn" onclick="toggleDrawer()">${document.body.classList.contains('dr-min') ? '▴ 展开' : '▾ 收起'}</button><button class="back" onclick="openModal({kind:'dest',editId:'${d.id}'})">✎ 编辑</button><button class="back" onclick="deleteDest('${d.id}')">🗑</button></div></div>
-    <div class="en">${esc(d.en || '')} · ${esc(d.country || '')}</div><h2>${esc(d.emoji || '')} ${esc(d.name)}</h2>
+  const byDay = state.day !== 'all', days = tripDays(), di = days.indexOf(state.day);
+  hero.innerHTML = `<div class="dr-top"><button class="back" onclick="exitCity()">← 全程</button>
+      <div class="dnav"><button class="back" ${byDay && di <= 0 ? 'disabled' : ''} onclick="stepDay(-1)" title="前一天">‹</button>
+        <button class="back" ${byDay && di >= days.length - 1 ? 'disabled' : ''} onclick="stepDay(1)" title="后一天">›</button></div>
+      <div style="display:flex;gap:6px"><button class="back" onclick="fitCity()" title="总览">🗺</button><button class="back mob" onclick="openModal({kind:TYPES[state.filter]?state.filter:'sport',destId:state.current})" title="添加地点">＋</button><button class="back" onclick="openModal({kind:'dest',editId:'${d.id}'})" title="编辑目的地">✎</button><button class="back desk" onclick="deleteDest('${d.id}')">🗑</button></div></div>
+    ${byDay ? `<div class="en">${esc(dayLabel(state.day).split(' · ').reverse().join(' · '))}</div><h2>${dayDests(state.day).map(x => `${esc(x.emoji || '')} ${esc(x.name)}`).join(' → ')}</h2>`
+      : `<div class="en">${esc(d.en || '')} · ${esc(d.country || '')}</div><h2>${esc(d.emoji || '')} ${esc(d.name)}</h2>`}
     <p>${esc(d.intro || '')}</p>
-    <div class="dr-meta"><span>🗓 建议 ${d.days || '?'} 天</span>${d.best ? `<span>🌤 ${esc(d.best)}</span>` : ''}<span>📍 ${d.items.length} 个地点</span></div>`;
+    <div class="dr-meta">${d.days ? `<span>🗓 ${d.days} 晚</span>` : d.date ? `<span>🗓 ${esc(d.date)}</span>` : ''}${d.best ? `<span>🌤 ${esc(d.best)}</span>` : ''}<span>📍 ${d.items.length} 个地点</span></div>`;
   renderTabs(); renderDays(); renderItems();
 }
-function toggleDrawer(){ document.body.classList.toggle('dr-min'); renderDrawer(); setTimeout(() => fitCity(700), 350); }
 function renderDays(){
   const d = cur(); if (!d) return;
-  const days = [...new Set(sortedItems(d).map(x => x.day).filter(Boolean))];
-  $('#days').innerHTML = days.length > 1 ? ['all', ...days].map(x => `<button class="${state.day === x ? 'on' : ''}" onclick="setDay('${x}')">${x === 'all' ? '全部日期' : esc(dayLabel(x).split(' · ')[0])}</button>`).join('') : '';
+  const own = new Set(d.items.map(x => x.day));
+  $('#days').innerHTML = [`<button class="${state.day === 'all' ? 'on' : ''}" onclick="setDay('all')">${esc(d.name)} 全部</button>`,
+    ...tripDays().map(x => `<button class="${state.day === x ? 'on' : ''} ${own.has(x) ? '' : 'far'}" onclick="setDay('${x}')"><b>D${dayNum(x)}</b> ${esc(x)}</button>`)].join('');
+  $('#days .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
-function setDay(x){ state.day = x; state.activeItem = null; popup.remove(); renderDays(); renderItems(); renderMarkers(); fitCity(); }
+function setDay(x){
+  state.day = x; state.activeItem = null; popup.remove();
+  if (x !== 'all'){ const m = dayMain(x); if (m) state.current = m.id; }
+  renderDrawer(); renderMarkers(); fitCity(); renderList(); $('#items').scrollTop = 0;
+}
 function renderTabs(){
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.f === state.filter));
   const on = $('.tab.on'), ink = $('#tabInk');
@@ -886,10 +1039,10 @@ function renderItems(){
       <div class="ic-icon">${t.icon}<b class="num">${numOf(d, it.id)}</b></div>
       <div class="ic-body"><div class="ic-top">${it.time ? `<span class="time">${esc(it.time)}</span>` : (it.day ? '<span class="time">备选</span>' : '')}<b>${esc(it.name)}</b><span class="tag">${t.label}</span></div>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
-        <div class="ic-meta">${it.rating ? `<span class="star">${stars(it.rating)}</span> ${it.rating} · ` : ''}${esc(it.price || '')}</div>
+        <div class="ic-meta">${it.rating ? `<span class="star">${stars(it.rating)}</span> ${it.rating} · ` : ''}${esc(it.price || '')}<a class="navl" onclick="event.stopPropagation()" target="_blank" href="${navUrl(it)}">🧭 导航</a></div>
         ${it.tips ? `<div class="tip">💡 ${esc(it.tips)}</div>` : ''}</div>
       <div class="ic-act" onclick="event.stopPropagation()">
-        <button title="编辑" onclick="openModal({kind:'${it.type}',destId:'${d.id}',editId:'${it.id}'})">✎</button>
+        <button title="编辑" onclick="openModal({kind:'${it.type}',destId:'${ownerOf(it.id).id}',editId:'${it.id}'})">✎</button>
         <button title="删除" onclick="deleteItem('${it.id}')">🗑</button></div>
     </div>`; });
   $('#items').innerHTML = html || `<div class="empty">这里还空空的 ✨<br>点击下方「＋ 添加地点」<br>收藏你想去的${TYPES[state.filter]?.name || '地方'}</div>`;
@@ -906,7 +1059,7 @@ function deleteDest(id){
   exitCity(); state.dests = state.dests.filter(x => x.id !== id); save(); renderList(); refreshGlobe(); toast('已删除');
 }
 function deleteItem(id){
-  const d = cur(); const it = d?.items.find(x => x.id === id); if (!it || !confirm(`删除「${it.name}」？`)) return;
+  const d = ownerOf(id); const it = d?.items.find(x => x.id === id); if (!it || !confirm(`删除「${it.name}」？`)) return;
   d.items = d.items.filter(x => x.id !== id); if (state.activeItem === id) { state.activeItem = null; popup.remove(); }
   save(); renderDrawer(); renderMarkers(); renderList();
 }
@@ -1078,6 +1231,28 @@ function resetData(){
   exitCity(); state.dests = structuredClone(SAMPLE); save(); refreshGlobe(); renderList(); toast('↺ 已恢复示例行程');
 }
 
+/* ======================= 手机底部面板：三档高度 + 拖拽 ======================= */
+const SNAPS = { side: [86, .5, -170], drawer: [124, .52, .9] };
+const snapH = (el, i) => { const v = SNAPS[el.id][i]; return v < 0 ? innerHeight + v : v < 1 ? Math.round(innerHeight * v) : v; };
+function setSnap(el, i){
+  el.dataset.snap = i; el.style.height = isMob() ? snapH(el, i) + 'px' : '';
+  if (el.id === 'drawer' && state.mode === 'city' && isMob()) setTimeout(() => { if (state.activeItem) focusItem(state.activeItem); }, 380);
+}
+function initSheet(el){
+  const g = el.querySelector('.grab'); if (!g) return; let y0 = 0, h0 = 0, drag = false, moved = false;
+  g.addEventListener('pointerdown', e => { if (!isMob()) return; drag = true; moved = false; y0 = e.clientY; h0 = el.getBoundingClientRect().height; el.classList.add('dragging'); g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => { if (!drag) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 6) moved = true;
+    el.style.height = Math.max(70, Math.min(innerHeight * .92, h0 + dy)) + 'px'; });
+  const end = e => { if (!drag) return; drag = false; el.classList.remove('dragging');
+    const s = +el.dataset.snap || 0; let i;
+    if (!moved) i = (s + 1) % 3;
+    else { const h = el.getBoundingClientRect().height, hs = [0, 1, 2].map(k => snapH(el, k));
+      i = hs.reduce((b, x, k) => Math.abs(x - h) < Math.abs(hs[b] - h) ? k : b, 0);
+      if (i === s && Math.abs(e.clientY - y0) > 40) i = Math.max(0, Math.min(2, s + (e.clientY < y0 ? 1 : -1))); }
+    setSnap(el, i); };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+}
+
 /* ======================= 键盘 & 启动 ======================= */
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -1090,6 +1265,10 @@ $('#modalWrap').addEventListener('click', e => { if (e.target.id === 'modalWrap'
 addEventListener('resize', renderTabs);
 
 refreshGlobe(); renderList(); Sync.idle(); Sync.pull();
+setSideView('days'); initSheet($('#side')); initSheet($('#drawer')); setSnap($('#side'), 1); setSnap($('#drawer'), 1);
+setTimeout(declutter, 1500); setInterval(() => { if (state.mode === 'globe') declutter(); }, 1200);
+setInterval(() => { if (todayKey() >= '12-30' || todayKey() <= '01-04') renderTrip(); }, 60000);
+addEventListener('resize', () => { setSnap($('#side'), +$('#side').dataset.snap || 1); setSnap($('#drawer'), +$('#drawer').dataset.snap || 1); });
 (() => { const b = $('#btnSync'); let lp = null, long = false;
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('pointerdown', () => { long = false; lp = setTimeout(() => { long = true; Sync.setup(); }, 650); });
