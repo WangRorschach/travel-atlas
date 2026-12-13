@@ -14,7 +14,7 @@
   "roundTrip": true,
   "returnVia": "flight",
   "returnInfo": "GJ8256 · 01-04 18:00 三亚凤凰 → 杭州萧山",
-  "intro": "海南环东线自驾之旅的起点：12 月 30 日傍晚从萧山机场飞海口，31 日一早在美兰机场取车，一路自驾到三亚凤凰机场还车，1 月 4 日晚飞回。全程 5 晚：海口 1 → 万宁 2（运动）→ 陵水 1（五指山徒步日）→ 三亚 1。",
+  "intro": "海南环东线自驾之旅的起点：12 月 30 日傍晚从萧山机场飞海口，31 日一早在美兰机场取车，一路自驾到三亚凤凰机场还车，1 月 4 日晚飞回。全程 5 晚：海口 1 → 万宁 2（运动）→ 陵水 1（五指山徒步日）→ 三亚 1。 [sync-test]",
   "items": [
    {
     "id": "h1",
@@ -29,7 +29,127 @@
     "price": "",
     "rating": ""
    }
-  ]
+  ],
+  "__threeObjRing": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "geometries": [
+    {
+     "uuid": "a948ef20-d260-4390-8f70-92ba95e74b51",
+     "type": "CircleLineGeometry",
+     "radius": 1,
+     "segmentCount": 64
+    }
+   ],
+   "materials": [
+    {
+     "uuid": "3ca5006f-634b-4771-beb5-8021e463407b",
+     "type": "LineBasicMaterial",
+     "color": 3718648,
+     "opacity": 0.333,
+     "transparent": true,
+     "blendColor": 0
+    }
+   ],
+   "object": {
+    "uuid": "a9bdc0de-eea9-4479-8154-5fd153e2e63e",
+    "type": "Group",
+    "layers": 1,
+    "matrix": [
+     0.5023425008463003,
+     2.7755575615628914e-17,
+     0.8646687295395183,
+     0,
+     -0.43591174376075714,
+     0.8636235291921583,
+     0.2532495833701157,
+     0,
+     -0.7467482597870188,
+     -0.5041372827173974,
+     0.43383480344409664,
+     0,
+     74.78683821766994,
+     50.48934886414737,
+     -43.44855556492626,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "children": [
+     {
+      "uuid": "c2a132ba-b62e-4cd0-b144-fc73f497ad3f",
+      "type": "Line",
+      "layers": 1,
+      "matrix": [
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0.06106969176112726,
+       1
+      ],
+      "up": [
+       0,
+       1,
+       0
+      ],
+      "geometry": "a948ef20-d260-4390-8f70-92ba95e74b51",
+      "material": "3ca5006f-634b-4771-beb5-8021e463407b"
+     }
+    ]
+   }
+  },
+  "__threeObjHtml": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "object": {
+    "uuid": "ad27e492-9000-4223-b823-0d827ebc9b25",
+    "type": "Object3D",
+    "layers": 1,
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     75.04820010859538,
+     50.66579691309845,
+     -43.600397746131684,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
  },
  {
   "id": "hak",
@@ -112,7 +232,127 @@
     "price": "油费 + 过路费（海南高速免费）",
     "rating": ""
    }
-  ]
+  ],
+  "__threeObjRing": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "geometries": [
+    {
+     "uuid": "2a575af3-e181-41a9-a757-b45a3acbd9be",
+     "type": "CircleLineGeometry",
+     "radius": 1,
+     "segmentCount": 64
+    }
+   ],
+   "materials": [
+    {
+     "uuid": "6fc21330-a8c7-4593-8662-6f4ba3a98d84",
+     "type": "LineBasicMaterial",
+     "color": 16498468,
+     "opacity": 0.333,
+     "transparent": true,
+     "blendColor": 0
+    }
+   ],
+   "object": {
+    "uuid": "efc3c8af-25ef-4a66-8fcb-f9b08add66f5",
+    "type": "Group",
+    "layers": 1,
+    "matrix": [
+     0.34906275921997776,
+     -2.7755575615628914e-17,
+     0.9370993491224585,
+     0,
+     -0.3198920110981939,
+     0.9399311668734954,
+     0.11915747049758266,
+     0,
+     -0.8808088846970655,
+     -0.34136403082315114,
+     0.3280949665857157,
+     0,
+     88.21300980241114,
+     34.18760768693859,
+     -32.85871090355942,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "children": [
+     {
+      "uuid": "4ac534dd-5e10-40ca-a7a6-b8ae73889e93",
+      "type": "Line",
+      "layers": 1,
+      "matrix": [
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0.06106969176112726,
+       1
+      ],
+      "up": [
+       0,
+       1,
+       0
+      ],
+      "geometry": "2a575af3-e181-41a9-a757-b45a3acbd9be",
+      "material": "6fc21330-a8c7-4593-8662-6f4ba3a98d84"
+     }
+    ]
+   }
+  },
+  "__threeObjHtml": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "object": {
+    "uuid": "acac4437-b3e8-4e02-a853-8a7deface223",
+    "type": "Object3D",
+    "layers": 1,
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     88.52129291205509,
+     34.307085097726684,
+     -32.973544141864416,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
  },
  {
   "id": "wn",
@@ -312,7 +552,127 @@
     "price": "¥150–200",
     "rating": 4.5
    }
-  ]
+  ],
+  "__threeObjRing": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "geometries": [
+    {
+     "uuid": "67a7b177-9323-419a-8a94-ddd6a382df2e",
+     "type": "CircleLineGeometry",
+     "radius": 1,
+     "segmentCount": 64
+    }
+   ],
+   "materials": [
+    {
+     "uuid": "6dcee9ad-1054-42c8-a5f2-1962a57283c0",
+     "type": "LineBasicMaterial",
+     "color": 3462041,
+     "opacity": 0.333,
+     "transparent": true,
+     "blendColor": 0
+    }
+   ],
+   "object": {
+    "uuid": "557fc36c-4d36-4acd-8f8c-acd329d252dd",
+    "type": "Group",
+    "layers": 1,
+    "matrix": [
+     0.3468538040026917,
+     0,
+     0.9379192068877052,
+     0,
+     -0.30016632899799306,
+     0.9474059523359574,
+     0.1110051188651504,
+     0,
+     -0.8885902394156323,
+     -0.3200343129703401,
+     0.32861135850251966,
+     0,
+     88.99231247747558,
+     32.05143644397956,
+     -32.91042755402734,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "children": [
+     {
+      "uuid": "722e61e9-5f69-46f4-8f08-45c509b4f380",
+      "type": "Line",
+      "layers": 1,
+      "matrix": [
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0.06106969176112726,
+       1
+      ],
+      "up": [
+       0,
+       1,
+       0
+      ],
+      "geometry": "67a7b177-9323-419a-8a94-ddd6a382df2e",
+      "material": "6dcee9ad-1054-42c8-a5f2-1962a57283c0"
+     }
+    ]
+   }
+  },
+  "__threeObjHtml": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "object": {
+    "uuid": "daa6e4a9-d55e-4dfe-9791-0af2d13cfd67",
+    "type": "Object3D",
+    "layers": 1,
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     89.30331906127103,
+     32.16344845351917,
+     -33.02544152950322,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
  },
  {
   "id": "lsh",
@@ -441,7 +801,127 @@
     "price": "约 ¥150",
     "rating": 4.3
    }
-  ]
+  ],
+  "__threeObjRing": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "geometries": [
+    {
+     "uuid": "099ed053-ecb7-4cc7-ad8e-b480cd619bc3",
+     "type": "CircleLineGeometry",
+     "radius": 1,
+     "segmentCount": 64
+    }
+   ],
+   "materials": [
+    {
+     "uuid": "503f3586-7d9c-48ef-8950-8a01e8bbf8d2",
+     "type": "LineBasicMaterial",
+     "color": 16020150,
+     "opacity": 0.333,
+     "transparent": true,
+     "blendColor": 0
+    }
+   ],
+   "object": {
+    "uuid": "f1666dd2-8ff6-4800-88e2-0ab44afae80b",
+    "type": "Group",
+    "layers": 1,
+    "matrix": [
+     0.34251211832548845,
+     5.551115123125783e-17,
+     0.9395134106547848,
+     0,
+     -0.2967120916699597,
+     0.9488209060428134,
+     0.10817034211340953,
+     0,
+     -0.8914299655368466,
+     -0.31581464224461575,
+     0.32498265844023333,
+     0,
+     89.27671104851522,
+     31.62883642079828,
+     -32.54701324278933,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "children": [
+     {
+      "uuid": "eb96d30c-a20c-4c2e-b560-bbafd3a1854f",
+      "type": "Line",
+      "layers": 1,
+      "matrix": [
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       3.496931476666675,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0.06106969176112726,
+       1
+      ],
+      "up": [
+       0,
+       1,
+       0
+      ],
+      "geometry": "099ed053-ecb7-4cc7-ad8e-b480cd619bc3",
+      "material": "503f3586-7d9c-48ef-8950-8a01e8bbf8d2"
+     }
+    ]
+   }
+  },
+  "__threeObjHtml": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "object": {
+    "uuid": "2639d589-df80-44b7-b229-7a51c45b7f4a",
+    "type": "Object3D",
+    "layers": 1,
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     89.5887115364531,
+     31.73937154558389,
+     -32.66075717324341,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
  },
  {
   "id": "syx",
@@ -550,6 +1030,126 @@
     "price": "",
     "rating": ""
    }
-  ]
+  ],
+  "__threeObjRing": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "geometries": [
+    {
+     "uuid": "425dcc44-a7c1-4823-a5d7-9df8eacd7e21",
+     "type": "CircleLineGeometry",
+     "radius": 1,
+     "segmentCount": 64
+    }
+   ],
+   "materials": [
+    {
+     "uuid": "04d7cefb-180f-42dc-9b37-c493dc1fc109",
+     "type": "LineBasicMaterial",
+     "color": 10980346,
+     "opacity": 0.333,
+     "transparent": true,
+     "blendColor": 0
+    }
+   ],
+   "object": {
+    "uuid": "addeaffb-8e83-4fda-8365-3236661caa23",
+    "type": "Group",
+    "layers": 1,
+    "matrix": [
+     0.3375881650167949,
+     0,
+     0.9412939131007875,
+     0,
+     -0.2956371754635262,
+     0.9493980730158791,
+     0.10602810682872618,
+     0,
+     -0.893662627239464,
+     -0.3140753077746411,
+     0.3205055533399117,
+     0,
+     89.50031211803234,
+     31.454642073630314,
+     -32.09863116699215,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "children": [
+     {
+      "uuid": "74a15ae7-a8ae-46eb-852a-10c1ac5e3b8c",
+      "type": "Line",
+      "layers": 1,
+      "matrix": [
+       3.49640741220465,
+       0,
+       0,
+       0,
+       0,
+       3.49640741220465,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0.06105138324271239,
+       1
+      ],
+      "up": [
+       0,
+       1,
+       0
+      ],
+      "geometry": "425dcc44-a7c1-4823-a5d7-9df8eacd7e21",
+      "material": "04d7cefb-180f-42dc-9b37-c493dc1fc109"
+     }
+    ]
+   }
+  },
+  "__threeObjHtml": {
+   "metadata": {
+    "version": 4.7,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+   },
+   "object": {
+    "uuid": "30228686-1736-4a56-9cc1-d2e4582fd1a1",
+    "type": "Object3D",
+    "layers": 1,
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     89.81309403756613,
+     31.564568431351432,
+     -32.210808110661105,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
  }
 ]
