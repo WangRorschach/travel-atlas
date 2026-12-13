@@ -14,7 +14,7 @@
   "roundTrip": true,
   "returnVia": "flight",
   "returnInfo": "GJ8256 · 01-04 18:00 三亚凤凰 → 杭州萧山",
-  "intro": "海南环东线自驾之旅的起点：12 月 30 日傍晚从萧山机场飞海口，31 日一早在美兰机场取车，一路自驾到三亚凤凰机场还车，1 月 4 日晚飞回。全程 5 晚：海口 1 → 万宁 2（运动）→ 陵水 1（五指山徒步日）→ 三亚 1。 [sync-test]",
+  "intro": "海南环东线自驾之旅的起点：12 月 30 日傍晚从萧山机场飞海口，31 日一早在美兰机场取车，一路自驾到三亚凤凰机场还车，1 月 4 日晚飞回。全程 5 晚：海口 1 → 万宁 2（运动）→ 陵水 1（五指山徒步日）→ 三亚 1。",
   "items": [
    {
     "id": "h1",
@@ -38,7 +38,7 @@
    },
    "geometries": [
     {
-     "uuid": "a948ef20-d260-4390-8f70-92ba95e74b51",
+     "uuid": "994a85be-6f07-4617-9010-9b0b92484e2c",
      "type": "CircleLineGeometry",
      "radius": 1,
      "segmentCount": 64
@@ -46,7 +46,7 @@
    ],
    "materials": [
     {
-     "uuid": "3ca5006f-634b-4771-beb5-8021e463407b",
+     "uuid": "ca766888-f5db-4ca2-8d32-aa84befe14de",
      "type": "LineBasicMaterial",
      "color": 3718648,
      "opacity": 0.333,
@@ -83,16 +83,16 @@
     ],
     "children": [
      {
-      "uuid": "c2a132ba-b62e-4cd0-b144-fc73f497ad3f",
+      "uuid": "9f7d4eae-e6eb-40ad-9cba-694e518b31d2",
       "type": "Line",
       "layers": 1,
       "matrix": [
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
        0,
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
@@ -101,7 +101,7 @@
        0,
        0,
        0,
-       0.06106969176112726,
+       0.06103307746833793,
        1
       ],
       "up": [
@@ -109,8 +109,8 @@
        1,
        0
       ],
-      "geometry": "a948ef20-d260-4390-8f70-92ba95e74b51",
-      "material": "3ca5006f-634b-4771-beb5-8021e463407b"
+      "geometry": "994a85be-6f07-4617-9010-9b0b92484e2c",
+      "material": "ca766888-f5db-4ca2-8d32-aa84befe14de"
      }
     ]
    }
@@ -241,7 +241,7 @@
    },
    "geometries": [
     {
-     "uuid": "2a575af3-e181-41a9-a757-b45a3acbd9be",
+     "uuid": "b5fc45da-e8b0-4773-8624-4e7cb4c4229d",
      "type": "CircleLineGeometry",
      "radius": 1,
      "segmentCount": 64
@@ -249,7 +249,7 @@
    ],
    "materials": [
     {
-     "uuid": "6fc21330-a8c7-4593-8662-6f4ba3a98d84",
+     "uuid": "3ecb56e4-c589-4e9d-946c-35594155b49a",
      "type": "LineBasicMaterial",
      "color": 16498468,
      "opacity": 0.333,
@@ -286,16 +286,16 @@
     ],
     "children": [
      {
-      "uuid": "4ac534dd-5e10-40ca-a7a6-b8ae73889e93",
+      "uuid": "3ad64bc3-0654-4c0f-94a4-332ee66ffac1",
       "type": "Line",
       "layers": 1,
       "matrix": [
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
        0,
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
@@ -304,7 +304,7 @@
        0,
        0,
        0,
-       0.06106969176112726,
+       0.06103307746833793,
        1
       ],
       "up": [
@@ -312,8 +312,8 @@
        1,
        0
       ],
-      "geometry": "2a575af3-e181-41a9-a757-b45a3acbd9be",
-      "material": "6fc21330-a8c7-4593-8662-6f4ba3a98d84"
+      "geometry": "b5fc45da-e8b0-4773-8624-4e7cb4c4229d",
+      "material": "3ecb56e4-c589-4e9d-946c-35594155b49a"
      }
     ]
    }
@@ -561,7 +561,7 @@
    },
    "geometries": [
     {
-     "uuid": "67a7b177-9323-419a-8a94-ddd6a382df2e",
+     "uuid": "c90679ed-c660-421c-9bd4-ae840f690bcb",
      "type": "CircleLineGeometry",
      "radius": 1,
      "segmentCount": 64
@@ -569,7 +569,7 @@
    ],
    "materials": [
     {
-     "uuid": "6dcee9ad-1054-42c8-a5f2-1962a57283c0",
+     "uuid": "7c742ad4-9448-4811-82da-967d92510b36",
      "type": "LineBasicMaterial",
      "color": 3462041,
      "opacity": 0.333,
@@ -606,16 +606,16 @@
     ],
     "children": [
      {
-      "uuid": "722e61e9-5f69-46f4-8f08-45c509b4f380",
+      "uuid": "19c135b7-2abd-48c9-9cf5-d2adcdb2698a",
       "type": "Line",
       "layers": 1,
       "matrix": [
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
        0,
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
@@ -624,7 +624,7 @@
        0,
        0,
        0,
-       0.06106969176112726,
+       0.06103307746833793,
        1
       ],
       "up": [
@@ -632,8 +632,8 @@
        1,
        0
       ],
-      "geometry": "67a7b177-9323-419a-8a94-ddd6a382df2e",
-      "material": "6dcee9ad-1054-42c8-a5f2-1962a57283c0"
+      "geometry": "c90679ed-c660-421c-9bd4-ae840f690bcb",
+      "material": "7c742ad4-9448-4811-82da-967d92510b36"
      }
     ]
    }
@@ -810,7 +810,7 @@
    },
    "geometries": [
     {
-     "uuid": "099ed053-ecb7-4cc7-ad8e-b480cd619bc3",
+     "uuid": "6888db0c-c936-4029-a674-6938b105e63b",
      "type": "CircleLineGeometry",
      "radius": 1,
      "segmentCount": 64
@@ -818,7 +818,7 @@
    ],
    "materials": [
     {
-     "uuid": "503f3586-7d9c-48ef-8950-8a01e8bbf8d2",
+     "uuid": "c300d537-3f56-4212-9a7e-76391f589b85",
      "type": "LineBasicMaterial",
      "color": 16020150,
      "opacity": 0.333,
@@ -855,16 +855,16 @@
     ],
     "children": [
      {
-      "uuid": "eb96d30c-a20c-4c2e-b560-bbafd3a1854f",
+      "uuid": "7a594b0f-0049-4e99-9108-d9c83c5032af",
       "type": "Line",
       "layers": 1,
       "matrix": [
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
        0,
-       3.496931476666675,
+       3.4958833476479905,
        0,
        0,
        0,
@@ -873,7 +873,7 @@
        0,
        0,
        0,
-       0.06106969176112726,
+       0.06103307746833793,
        1
       ],
       "up": [
@@ -881,8 +881,8 @@
        1,
        0
       ],
-      "geometry": "099ed053-ecb7-4cc7-ad8e-b480cd619bc3",
-      "material": "503f3586-7d9c-48ef-8950-8a01e8bbf8d2"
+      "geometry": "6888db0c-c936-4029-a674-6938b105e63b",
+      "material": "c300d537-3f56-4212-9a7e-76391f589b85"
      }
     ]
    }
@@ -1039,7 +1039,7 @@
    },
    "geometries": [
     {
-     "uuid": "425dcc44-a7c1-4823-a5d7-9df8eacd7e21",
+     "uuid": "2ebc319f-471c-4a8d-bc1b-3fb7aead8485",
      "type": "CircleLineGeometry",
      "radius": 1,
      "segmentCount": 64
@@ -1047,7 +1047,7 @@
    ],
    "materials": [
     {
-     "uuid": "04d7cefb-180f-42dc-9b37-c493dc1fc109",
+     "uuid": "b251b1aa-ec24-4c2c-9929-bf8aba0142cf",
      "type": "LineBasicMaterial",
      "color": 10980346,
      "opacity": 0.333,
@@ -1084,16 +1084,16 @@
     ],
     "children": [
      {
-      "uuid": "74a15ae7-a8ae-46eb-852a-10c1ac5e3b8c",
+      "uuid": "851ce037-fdf4-408a-9e60-650fe7f8f903",
       "type": "Line",
       "layers": 1,
       "matrix": [
-       3.49640741220465,
+       3.4958833476479905,
        0,
        0,
        0,
        0,
-       3.49640741220465,
+       3.4958833476479905,
        0,
        0,
        0,
@@ -1102,7 +1102,7 @@
        0,
        0,
        0,
-       0.06105138324271239,
+       0.06103307746833793,
        1
       ],
       "up": [
@@ -1110,8 +1110,8 @@
        1,
        0
       ],
-      "geometry": "425dcc44-a7c1-4823-a5d7-9df8eacd7e21",
-      "material": "04d7cefb-180f-42dc-9b37-c493dc1fc109"
+      "geometry": "2ebc319f-471c-4a8d-bc1b-3fb7aead8485",
+      "material": "b251b1aa-ec24-4c2c-9929-bf8aba0142cf"
      }
     ]
    }
