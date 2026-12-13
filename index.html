@@ -338,7 +338,7 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 <aside id="side" class="glass">
   <div class="grab"><i></i></div>
   <div class="head"><h2>✦ 海南自驾 · 12.30–01.04</h2><button class="dbtn" style="padding:6px 10px;font-size:12px" onclick="openModal({kind:'dest'})">＋ 目的地</button></div>
-  <div class="trip-intro"><b>一路向海，不赶路。</b><p>第二天上午海口 · 文昌椰子鸡 · 沿海停靠 · 晚抵万宁</p><small>时间均为计划；餐厅、酒店请以订单定位为准。</small><button class="install-hint" onclick="showInstall()">iPhone 安装指南 ↗</button></div>
+  <div class="trip-intro"><b>一路向海，不赶路。</b><p>D1 海口 → 文昌（夜宿）· D2 → 万宁 · D3 万宁 · D4 五指山 → 陵水 · D5 陵水 / 三亚返程</p><small>时间均为计划；餐厅、酒店请以订单定位为准。</small><button class="install-hint" onclick="showInstall()">iPhone 安装指南 ↗</button></div>
   <div id="stats"></div>
   <div class="seg2" id="sideSeg"><button data-v="days" class="on" onclick="setSideView('days')">🗓 按天</button><button data-v="dests" onclick="setSideView('dests')">🌏 目的地</button></div>
   <div id="tripList"></div>
@@ -582,8 +582,8 @@ const TRIP_START = new Date(2026, 11, 30);
 function dayLabel(d){
   if (!d) return '未安排日期';
   const [m, dd] = d.split('-').map(Number), dt = new Date(m >= 6 ? 2026 : 2027, m - 1, dd);
-  const n = Math.round((dt - TRIP_START) / 864e5) + 1;
-  return `${d} 周${'日一二三四五六'[dt.getDay()]}${n >= 1 ? ` · Day ${n}` : ''}`;
+  const n = Math.round((dt - TRIP_START) / 864e5);
+    return `${d} 周${'日一二三四五六'[dt.getDay()]}${n >= 0 ? ` · Day ${n}` : ''}`;
 }
 function toast(msg, ms = 2200){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
 
@@ -1194,7 +1194,7 @@ function renderTrip(){
   const nextId = inTrip ? dayItems(today).find(x => x.time && x.time >= nowHM())?.id : null;
   box.innerHTML = days.map(day => {
     const its = dayItems(day), ds = dayDests(day), main = dayMain(day), lb = dayLabel(day).split(' · ')[0].split(' ');
-    const drive = day === '12-31' ? '沿海慢行 · 晚抵万宁' : '';
+    const drive = day === '12-31' ? '海口 → 文昌 · 夜宿' : day === '01-01' ? '文昌 → 万宁 · 沿海' : '';
     const fly = its.some(x => x.leg === 'flight') ? '✈️ 航班' : '';
     return `<div class="tday ${day === today ? 'today' : ''}" style="--c:${main?.color || '#38bdf8'}" data-day="${day}">
       <button class="td-h" onclick="openDay('${day}')">
@@ -1202,7 +1202,7 @@ function renderTrip(){
         <div class="td-t"><b>${ds.map(d => `${esc(d.emoji || '')} ${esc(d.name)}`).join(' → ')}</b>
           <small>${lb[1] || ''}${day === today ? ' · <em>今天</em>' : ''}${fly ? ' · ' + fly : ''}${drive ? ' · ' + drive : ''}</small></div>
         <span class="td-go">地图 ›</span></button>
-      ${day === '12-31' ? `<p class="coastal-note">${esc(COASTAL_NOTE)}</p>` : ''}
+      ${COASTAL_NOTES[day] ? `<p class="coastal-note">${esc(COASTAL_NOTES[day])}</p>` : ''}
       <div class="td-its">${its.map(it => `<details class="trip-stop" data-id="${it.id}" ${expanded.has(it.id) ? 'open' : ''}>
         <summary class="td-it ${it.id === nextId ? 'next' : ''}" onclick="openItem('${it.id}')"><span class="time">${esc(it.time || '备选')}</span><i>${TYPES[it.type].icon}</i><span class="nm">${esc(it.name)}</span><span aria-hidden="true">⌖</span></summary>
         <div class="stop-detail"><p>${esc(it.desc || '')}</p>${locationInfo(it)}${it.tips ? `<p class="tip">${esc(it.tips)}</p>` : ''}<small>${esc(it.price || '')}</small>
@@ -1222,7 +1222,10 @@ async function openItem(id){ const it = allItems().find(x => x.id === id); if (!
   if (state.mode !== 'city') await enterCity((it.day ? dayMain(it.day) : ownerOf(id)).id, it.day || 'all');
   if (state.mode !== 'city') return;
   focusItem(id); }
-const COASTAL_NOTE = '上午海口，近中午经海文大桥到文昌铺前吃椰子鸡；下午向东郊、潭门、博鳌南下，晚到万宁。沿海绕行较长，地图已加入沿海途经点并降低高速优先级；部分连接段不临海。道路估算不含停留与堵车，累了就缩短行程或就近休息，不赶夜路。';
+const COASTAL_NOTES = {
+  '12-31': '上午海口，近中午经海文大桥到文昌铺前吃椰子鸡；下午去东郊椰林，晚上住文昌（酒店待定，订好后编辑位置）。道路估算不含停留与堵车，累了就缩短行程，不赶夜路。',
+  '01-01': '早上从文昌出发，经东郊、潭门、博鳌沿海南下，下午到万宁入住。地图已加入沿海途经点并降低高速优先级；部分连接段不临海。道路估算不含停留与堵车。'
+};
 function resumeJourney(){
   const days = tripDays();
   const saved = localStorage.getItem('travel-atlas-selected-day');
@@ -1290,7 +1293,7 @@ function renderItems(){
         <button onclick="deleteItem('${it.id}')">删除</button></div>
       </div>
     </article>`; });
-  if (state.day === '12-31' && state.filter === 'plan') html += `<details class="day-note"><summary>沿海怎么走 · 时间与停留建议</summary><p>${esc(COASTAL_NOTE)}</p></details>`;
+  if (COASTAL_NOTES[state.day] && state.filter === 'plan') html += `<details class="day-note"><summary>沿海怎么走 · 时间与停留建议</summary><p>${esc(COASTAL_NOTES[state.day])}</p></details>`;
   $('#items').innerHTML = html || `<div class="empty">这里还空空的 ✨<br>点击下方「＋ 添加地点」<br>收藏你想去的${TYPES[state.filter]?.name || '地方'}</div>`;
   if (state.mode === 'city') updateRoute();
 }

@@ -9,14 +9,20 @@ const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
 const old = Core.normalize(vm.runInNewContext(html.match(/const LEGACY_SAMPLE = (\[[\s\S]*?\n\]);/)[1]));
 const items = d => d.flatMap(x => x.items);
 
-test('Day 2 stays in Haikou in the morning, eats in Wenchang and reaches Wanning at night', () => {
-  const stops = fresh.flatMap(d => d.items.map(it => ({...it,city:d.id}))).filter(x => x.day === '12-31').sort((a,b) => a.time.localeCompare(b.time));
-  assert.deepEqual([...new Set(stops.map(x => x.city))], ['hak','wc','qh','wn']);
-  assert(stops.filter(x => x.time < '12:00').every(x => x.city === 'hak'));
-  assert(stops.some(x => x.city === 'wc' && x.type === 'food' && x.time === '13:00' && x.name.includes('椰子鸡')));
-  assert(stops.filter(x => x.city === 'wn').every(x => x.time >= '19:00'));
-  assert(!stops.some(x => /G98|SUP|浮潜/.test(x.name)));
-  assert.deepEqual(stops.filter(x => x.type === 'play').map(x => x.id), ['k5','wc2','qh1','qh2']);
+test('D1 stays in Haikou in the morning and sleeps in Wenchang; D2 drives the coast to Wanning', () => {
+  const on = day => fresh.flatMap(d => d.items.map(it => ({...it,city:d.id}))).filter(x => x.day === day).sort((a,b) => a.time.localeCompare(b.time));
+  const d1 = on('12-31'), d2 = on('01-01');
+  assert.deepEqual([...new Set(d1.map(x => x.city))], ['hak','wc']);
+  assert(d1.filter(x => x.time < '12:00').every(x => x.city === 'hak'));
+  assert(d1.some(x => x.city === 'wc' && x.type === 'food' && x.time === '13:00' && x.name.includes('椰子鸡')));
+  assert.equal(d1.at(-1).id,'wc3');
+  assert.equal(d1.at(-1).type,'hotel');
+  assert.deepEqual([...new Set(d2.map(x => x.city))], ['wc','qh','wn']);
+  assert.deepEqual(d2.filter(x => x.type === 'play').map(x => x.id), ['qh1','qh2']);
+  assert(d2.some(x => x.id === 'w2' && x.type === 'hotel'));
+  assert(!d1.concat(d2).some(x => /G98|SUP|浮潜/.test(x.name) && x.time));
+  assert.equal(on('01-03').find(x => x.type === 'hotel').city,'lsh');
+  assert(!on('01-04').some(x => x.type === 'hotel' && x.id !== 'y7'));
 });
 
 test('POI coordinates convert exactly once, unknown locations search instead of precise navigation', () => {
@@ -36,7 +42,7 @@ test('POI coordinates convert exactly once, unknown locations search instead of 
 test('migration upgrades old default data and inserts coastal destinations in order', () => {
   const next = Core.migrate(old,old,fresh);
   assert.deepEqual(next.map(d => d.id), fresh.map(d => d.id));
-  assert.equal(items(next).find(it => it.id === 'w2').time, '23:00');
+  assert.equal(items(next).find(it => it.id === 'w2').time, '16:15');
   assert(!items(next).some(it => it.id === 'w5'));
   assert.equal(items(next).find(it => it.id === 'k5').name, items(fresh).find(it => it.id === 'k5').name);
 });
@@ -66,17 +72,17 @@ test('rejects invalid imports rather than creating unusable maps or unsafe inlin
 });
 
 test('reference areas follow verified hotels without overriding manually confirmed coordinates', () => {
-  const hotel = items(fresh).find(it => it.id === 'y2'), breakfast = items(fresh).find(it => it.id === 'y10');
+  const hotel = items(fresh).find(it => it.id === 'w2'), breakfast = items(fresh).find(it => it.id === 'w3');
   assert.equal(breakfast.lat,hotel.lat);
   assert.equal(breakfast.lng,hotel.lng);
   assert.equal(breakfast.locationAccuracy,'area');
   const local = structuredClone(fresh);
-  Object.assign(items(local).find(it => it.id === 'y10'),{locationAccuracy:'manual',lat:18.5,lng:109.8});
+  Object.assign(items(local).find(it => it.id === 'w3'),{locationAccuracy:'manual',lat:18.5,lng:109.8});
   const normalized = Core.normalize(local);
-  assert.equal(items(normalized).find(it => it.id === 'y10').lat,18.5);
+  assert.equal(items(normalized).find(it => it.id === 'w3').lat,18.5);
   const migrated = Core.migrate(local,fresh,fresh);
-  assert.equal(items(migrated).find(it => it.id === 'y10').locationRef,undefined);
+  assert.equal(items(migrated).find(it => it.id === 'w3').locationRef,undefined);
   const cyclic = structuredClone(raw);
-  items(cyclic).find(it => it.id === 'y2').locationRef = 'y10';
+  items(cyclic).find(it => it.id === 'w2').locationRef = 'w3';
   assert.throws(() => Core.normalize(cyclic),/循环引用/);
 });

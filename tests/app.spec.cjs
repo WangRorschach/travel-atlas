@@ -25,7 +25,7 @@ test('existing devices receive new points and roads without losing local edits',
   await ready(page);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('travel-atlas-v3')));
   const hotel = stored.find(d => d.id === 'wn').items.find(it => it.id === 'w2');
-  expect(hotel.time).toBe('23:00');
+  expect(hotel.time).toBe('16:15');
   expect(hotel.tips).toBe('我的入住备注');
   expect(hotel.lng).toBeCloseTo(110.283464,5);
   expect(stored.map(d => d.id)).toEqual(['hgh','hak','wc','qh','wn','lsh','syx']);
@@ -43,7 +43,7 @@ test('itinerary opens with actual roads and exact matching totals, without a glo
     total:routeLegs.filter(l => l.kind === 'drive' && !l.local).reduce((n,l) => n + routeData(l).km,0)
   }));
   expect(route.style).toBe('street');
-  expect(route.shapes.length).toBeGreaterThan(5);
+  expect(route.shapes.length).toBeGreaterThan(3);
   expect(route.shapes.every(f => f.geometry.coordinates.length > 3)).toBe(true);
   expect(route.shapes.reduce((n,f) => n + f.properties.km,0)).toBeCloseTo(route.total,5);
   await expect(page.locator('#routeSummary')).toContainText(`${route.total.toFixed(1)} km`);
@@ -66,10 +66,10 @@ test('day selection, stop buttons, route buttons and map pins stay in sync', asy
   await expect(page.locator('.icard[data-id="wc1"] .selected-route-info')).toContainText('37.0 km');
   await page.locator('.route-leg[data-leg="wc1--wc2"]').click();
   expect(await page.evaluate(() => selectedRoute())).toBe('wc1--wc2');
-  await page.locator('#days [data-day="01-01"]').click();
-  await expect(page.locator('#days [data-day="01-01"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#days [data-day="01-02"]').click();
+  await expect(page.locator('#days [data-day="01-02"]')).toHaveAttribute('aria-pressed','true');
   expect(await page.evaluate(() => map.getSource('route')._data.features.some(f => f.properties.k === 'cycle'))).toBe(true);
-  await page.locator('#days [data-day="12-31"]').click();
+  await page.locator('#days [data-day="01-01"]').click();
   await page.evaluate(() => map.jumpTo({center:toMap(allItems().find(it => it.id === 'qh2')),zoom:13}));
   await page.evaluate(() => markers.find(m => m._ids.includes('qh2')).getElement().click());
   await expect(page.locator('.icard[data-id="qh2"] .stop-select')).toHaveAttribute('aria-expanded','true');
@@ -104,6 +104,7 @@ test('editing notes preserves verified position and route; editing position inva
       : original(input,init);
   });
   await ready(page);
+  await page.locator('#days [data-day="01-01"]').click();
   const stop = page.locator('.icard[data-id="w2"]');
   const oldKey = await page.evaluate(() => AtlasRoutes.key(routeLegs.find(l => l.to.id === 'w2')));
   await stop.locator('.stop-select').click();

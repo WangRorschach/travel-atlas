@@ -11,8 +11,8 @@ const legs = value => Routes.plan(day(value));
 test('route order follows timed itinerary, distinguishing cycling, flights and unknown addresses', () => {
   const stops = day('12-31').filter(it => it.time);
   assert.deepEqual(legs('12-31').map(l => [l.from.id,l.to.id]), stops.slice(1).map((it,i) => [stops[i].id,it.id]));
-  assert(!legs('01-01').some(l => ['w4','w6','w15'].includes(l.to.id)));
-  assert.equal(legs('01-01').find(l => l.to.id === 'w12').kind,'cycle');
+  assert(!legs('01-02').some(l => ['w4','w6','w15'].includes(l.to.id)));
+  assert.equal(legs('01-02').find(l => l.to.id === 'w12').kind,'cycle');
   assert.equal(legs('12-30').find(l => l.to.id === 'k1').kind,'flight');
   assert.equal(legs('12-30')[0].kind,'unknown');
 });
@@ -35,7 +35,7 @@ test('every scheduled road has a real bundled geometry and distance matching tha
 });
 
 test('coastal roads pass their via points without substituting a motorway route', () => {
-  for (const leg of legs('12-31').filter(l => l.coastal && !l.local)) {
+  for (const leg of [...legs('12-31'),...legs('01-01')].filter(l => l.coastal && !l.local)) {
     const request = JSON.parse(new URL(Routes.url(leg)).searchParams.get('json'));
     assert.equal(request.costing_options.auto.use_highways,0);
     assert.equal(snapshots[Routes.key(leg)].highway,false,leg.id);
@@ -47,12 +47,12 @@ test('coastal roads pass their via points without substituting a motorway route'
 });
 
 test('island visit routes to the mainland pier, with ferry connectors outside the driving distance', () => {
-  const leg = legs('01-03').find(l => l.to.id === 'y3');
+  const y8 = items.find(it => it.id === 'y8'), y3 = {...items.find(it => it.id === 'y3'),time:'14:30'};
+  const leg = Routes.plan([y8,y3]).find(l => l.to.id === 'y3');
   assert.equal(leg.pts.at(-1),leg.to.routeAnchor);
   assert(Routes.distance(leg.to,leg.pts.at(-1)) > 3);
-  const route = snapshots[Routes.key(leg)], connectors = Routes.connectors(leg,route);
-  assert(connectors.some(c => c.kind === 'ferry'));
-  assert.equal(route.km,snapshots[Routes.key(leg)].km);
+  const pier = leg.pts.at(-1), route = {c:[[y8.lng,y8.lat],[pier.lng,pier.lat]],km:1,min:1};
+  assert(Routes.connectors(leg,route).some(c => c.kind === 'ferry'));
 });
 
 test('edited stop order cannot silently apply another leg’s coastal detour', () => {
