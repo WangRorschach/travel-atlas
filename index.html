@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://webrd01.is.autonavi.com"><link rel="preconnect" href="https://webrd02.is.autonavi.com">
 <link href="vendor/maplibre-gl.css" rel="stylesheet">
 <script src="atlas-core.js"></script>
+<script src="routes.js"></script>
 <style>
 :root{
   --bg:#05070f; --glass:rgba(14,20,38,.62); --glass2:rgba(22,30,54,.72);
@@ -324,8 +325,9 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 
 <div id="brand" class="glass">
   <div class="logo">🌏</div>
-  <div><h1>沿海慢游 · 海南</h1><small id="networkStatus">Travel Atlas · 行程优先，地图按需</small></div>
+  <div><h1>沿海慢游 · 海南</h1><small id="networkStatus">地图与日程，一起看。</small></div>
 </div>
+<nav id="days" aria-label="选择旅行日期"></nav>
 
 <div id="hud" class="glass">
   <div class="route"><span id="hudFrom">上海</span><span class="arrow">✈ ━━━</span><span id="hudTo">东京</span></div>
@@ -344,13 +346,14 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
 </aside>
 
 <div id="styleSw" class="glass">
-  <button data-s="amap" class="on">高德</button>
+  <button data-s="street" class="on">清晰矢量</button>
+  <button data-s="amap">高德</button>
   <button data-s="satellite">卫星</button>
-  <button data-s="street">3D 街道</button>
-  <button data-s="dark">暗夜</button>
   <button onclick="locateMe()" aria-label="定位到我">◎ 定位</button>
+  <button onclick="fitCity()" aria-label="显示当天完整路线">全线</button>
 </div>
-<div id="routeNote" role="status">虚线仅表示停靠顺序，不是道路导航。出发前逐段核对高德路线。</div>
+<div id="routeNote">实线沿道路 · 虚线非驾驶轨迹</div>
+<div id="mapStatus" role="status" hidden></div>
 
 <aside id="drawer" class="glass">
   <div class="grab"><i></i></div>
@@ -363,7 +366,7 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
     <button class="tab" data-f="food">🍜 吃</button>
     <button class="tab" data-f="hotel">🏨 住</button>
   </div>
-  <div id="days"></div>
+  <div id="routeSummary" role="status"></div>
   <div id="items"></div>
   <div class="dr-foot">
     <button onclick="fitCity()">🧭 总览</button>
@@ -375,7 +378,8 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
   <button class="dbtn primary" id="btnPlay" onclick="playRoute()">✈️ <span class="t">播放航线</span></button>
   <div class="dsep"></div>
   <button class="dbtn" id="btnRotate" onclick="showGlobe()">🌐 <span class="t">地球</span></button>
-  <button class="dbtn" onclick="toggleSide()">☰ <span class="t">行程</span></button>
+  <button class="dbtn" id="btnJourney" onclick="resumeJourney()">⌁ <span class="t">日程路线</span></button>
+  <button class="dbtn" onclick="toggleSide()">☰ <span class="t">全程</span></button>
   <button class="dbtn opt" onclick="openModal({kind:state.current?'play':'dest',destId:state.current})">📍 <span class="t">添加</span></button>
   <div class="dsep opt"></div>
   <button class="dbtn opt" onclick="exportData()" title="导出 JSON">⤓ <span class="t">导出</span></button>
@@ -793,18 +797,7 @@ function road(pts){
       return v;
     }).catch(() => { roadFailed.add(k); return null; }).finally(() => delete roadPending[k]);
 }
-const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} 分钟`;
-// 一天的地点按时间连成若干段：徒步段（leg:'hike' 的地点进出）画虚线步道，其余按自驾道路
-function dayRuns(seg){
-  const runs = []; let run = [seg[0]];
-  for (let i = 1; i < seg.length; i++){
-    const a = seg[i-1], b = seg[i], k = b.leg === 'flight' ? 'flight' : (a.leg === 'hike' || b.leg === 'hike') ? 'hike' : null;
-    if (k){ if (run.length > 1) runs.push({ kind: 'drive', pts: run }); runs.push({ kind: k, pts: [a, b] }); run = [b]; }
-    else run.push(b);
-  }
-  if (run.length > 1) runs.push({ kind: 'drive', pts: run });
-  return runs;
-}
+const fmtDur = m => { const n = Math.round(m); return n >= 60 ? `${Math.floor(n / 60)}小时${n % 60 ? n % 60 + '分' : ''}` : `${n} 分钟`; };
 
 /* ======================= 城市地图 (MapLibre) ======================= */
 const AMAP = (style, sub = 'webrd') => [1, 2, 3, 4].map(n => `https://${sub}0${n}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=2&style=${style}&x={x}&y={y}&z={z}`);
@@ -813,38 +806,60 @@ const STYLES = {
   amap: { gcj: true, raster: true, style: { version: 8, sources: { r: rasterSrc(AMAP(8), '© 高德地图') }, layers: [{ id: 'r', type: 'raster', source: 'r' }] } },
   satellite: { gcj: true, raster: true, style: { version: 8, sources: { s: rasterSrc(AMAP(6, 'webst'), '© 高德地图'), l: rasterSrc(AMAP(8, 'webst'), '') },
     layers: [{ id: 's', type: 'raster', source: 's' }, { id: 'l', type: 'raster', source: 'l' }] } },
-  street: { gcj: false, raster: false, style: 'https://tiles.openfreemap.org/styles/liberty' },
+  street: { gcj: false, raster: false, style: 'https://tiles.openfreemap.org/styles/bright' },
   dark: { gcj: false, raster: true, style: { version: 8, sources: { r: rasterSrc(['https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'], '© CARTO © OpenStreetMap', 19) }, layers: [{ id: 'r', type: 'raster', source: 'r' }] } }
 };
-let styleKey = 'amap';
+let styleKey = 'street';
 const SK = () => STYLES[styleKey];
 const toMap = p => SK().gcj ? wgs2gcj(p.lng, p.lat) : [p.lng, p.lat];
 const fromMap = ll => SK().gcj ? gcj2wgs(ll.lng, ll.lat) : [ll.lng, ll.lat];
 const PITCH = () => 0;
 
-let map = null, popup = null, mapLoading = null, locationMarker = null, lastLocation = null;
+const EMPTY_MAP = {version:8,sources:{},layers:[{id:'offline-background',type:'background',paint:{'background-color':'#e2eeeb'}}]};
+let map = null, popup = null, mapLoading = null, locationMarker = null, lastLocation = null, mapErrors = 0;
 async function ensureMap(){
   if (map) return;
   if (mapLoading) return mapLoading;
   mapLoading = (async () => {
+  $('#mapStatus').hidden = false; $('#mapStatus').textContent = '正在加载清晰底图…';
   await loadScript('vendor/maplibre-gl.js');
   map = new maplibregl.Map({
-  container: 'map', style: SK().style, center: [110.3, 18.7], zoom: 3, attributionControl: { compact: true }, maxPitch: 70,
+  container: 'map', style: navigator.onLine ? SK().style : EMPTY_MAP, center: [110.3, 18.7], zoom: 3, attributionControl: false, maxPitch: 0,
+  localIdeographFontFamily: '"PingFang SC","Microsoft YaHei",sans-serif',
   pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 120, antialias: false, renderWorldCopies: false,
   refreshExpiredTiles: false, maxTileCacheSize: 160, trackResize: true
 });
 map.scrollZoom.setWheelZoomRate(1 / 300);
 map.touchZoomRotate.disableRotation();   // 手机双指缩放时不误旋转
-map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+map.addControl(new maplibregl.AttributionControl({compact:true}), 'bottom-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 map.on('error', e => {
   console.warn('Map resource unavailable', e.error?.message);
-  $('#routeNote').textContent = '部分地图资源不可用；行程仍可查看，导航请打开高德。';
+  $('#mapStatus').hidden = false;
+  $('#mapStatus').textContent = '底图资源未加载完整；路线和日程仍可用，可切换图源。';
+  if (styleKey === 'street' && ++mapErrors >= 3 && navigator.onLine) {
+    setStyle('amap'); toast('矢量底图暂不可用，已切换高德；可稍后重试矢量图。', 5000);
+  }
 });
 map.on('click', e => { if (state.picking){ const [lng, lat] = fromMap(e.lngLat); setPicked(lat, lng); } });
-map.on('style.load', () => { addRouteLayers(); updateRoute(); });
-map.on('zoomend', syncZoomCls);
+map.on('style.load', () => {
+  if (styleKey === 'street') map.getStyle().layers.forEach(layer => {
+    if (layer.type === 'symbol' && ['place','poi','water_name','waterway','park','mountain_peak'].includes(layer['source-layer']) && layer.layout?.['text-field']) {
+      map.setLayoutProperty(layer.id, 'text-field', ['coalesce',['get','name:zh'],['get','name'],['get','name:en']]);
+    }
+  });
+  addRouteLayers(); updateRoute();
+});
+map.on('idle', () => { if (navigator.onLine && !mapErrors && map.areTilesLoaded()) $('#mapStatus').hidden = true; });
+map.once('idle', () => {
+  const attribution = map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+  attribution?.querySelector('summary').click();
+});
+map.on('click', 'route-drive', e => { if (!state.picking && e.features?.[0]) focusLeg(e.features[0].properties.id); });
+map.on('zoomend', () => { syncZoomCls(); if (Math.abs(map.getZoom() - markerZoom) > .25) renderMarkers(); });
 popup = new maplibregl.Popup({ offset: 34, closeButton: false, maxWidth: '280px' });
+if (!navigator.onLine) { $('#mapStatus').hidden = false; $('#mapStatus').textContent = '当前离线 · 显示已存线路，底图需联网'; }
   })();
   try { await mapLoading; } finally { mapLoading = null; }
 }
@@ -854,7 +869,10 @@ function setStyle(k){
   const [lng, lat] = fromMap(map.getCenter());
   const wasGcj = SK().gcj; styleKey = k;
   $$('#styleSw button').forEach(x => x.classList.toggle('on', x.dataset.s === k));
-  map.setStyle(SK().style, { diff: false });
+  mapErrors = 0;
+  $('#mapStatus').hidden = false;
+  $('#mapStatus').textContent = navigator.onLine ? '正在切换底图…' : '当前离线 · 显示已存线路，底图需联网';
+  map.setStyle(navigator.onLine ? SK().style : EMPTY_MAP, { diff: false });
   map.jumpTo({ center: toMap({lng, lat}), pitch: 0 });
   if (SK().raster && map.getPitch() > 35) map.easeTo({ pitch: PITCH(), duration: 500 });
   if (wasGcj !== SK().gcj){ renderMarkers(); if (state.activeItem) { const it = allItems().find(x => x.id === state.activeItem); it && popup.setLngLat(toMap(it)); } }
@@ -871,9 +889,9 @@ function locateMe(){
   }, error => toast(error.code === 1 ? '定位权限未开启；可直接按地点导航' : '未能获取位置，请稍后重试', 5000),
   {enableHighAccuracy:true, timeout:10000, maximumAge:30000});
 }
-$$('#styleSw button').forEach(b => b.onclick = () => setStyle(b.dataset.s));
+$$('#styleSw button[data-s]').forEach(b => b.onclick = () => setStyle(b.dataset.s));
 
-let markers = [];
+let markers = [], markerZoom = -1;
 
 // 当前目的地按日程排序后的地点（编号固定）、按 tab/日期筛选后的可见地点
 const sortedItems = d => d.items.slice().sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1);
@@ -894,107 +912,217 @@ const visibleItems = d => planBase(d).filter(it => state.filter === 'plan' || it
 function addRouteLayers(){
   if (!map.getSource('route')) map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   const L = { 'line-cap': 'round', 'line-join': 'round' }, before = undefined;
-  if (!map.getLayer('route-case')) map.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: L, filter: ['==', ['get', 'k'], 'drive'],
+  const roads = ['in',['get','k'],['literal',['drive','cycle']]];
+  if (!map.getLayer('route-case')) map.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: L, filter: roads,
     paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 5, 14, 9], 'line-opacity': 0.95 } }, before);
-  if (!map.getLayer('route-drive')) map.addLayer({ id: 'route-drive', type: 'line', source: 'route', layout: L, filter: ['==', ['get', 'k'], 'drive'],
-    paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3, 14, 5.5] } }, before);
-  if (!map.getLayer('route-dash')) map.addLayer({ id: 'route-dash', type: 'line', source: 'route', layout: L, filter: ['!=', ['get', 'k'], 'drive'],
+  if (!map.getLayer('route-drive')) map.addLayer({ id: 'route-drive', type: 'line', source: 'route', layout: L, filter: roads,
+    paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4, 14, 6] } }, before);
+  if (!map.getLayer('route-dash')) map.addLayer({ id: 'route-dash', type: 'line', source: 'route', layout: L, filter: ['!', roads],
     paint: { 'line-color': ['get', 'c'], 'line-width': 3.5, 'line-dasharray': [0.6, 1.6] } }, before);
+  if (!map.getLayer('route-active')) map.addLayer({id:'route-active',type:'line',source:'route',layout:L,
+    filter:['==',['get','id'],''],paint:{'line-color':'#e76f35','line-width':7,'line-opacity':.95}});
 }
-let routeTok = 0;
-const PAL = ['#ff3d8b', '#2563eb', '#f59e0b', '#0d9488', '#7c3aed'];
+const ROUTE_STORE = 'travel-atlas-routes-v3';
+const routeCache = {};
+const routePending = new Map(), routeErrors = new Map();
+let routeQueue = Promise.resolve(), routeLegs = [], routeFeatures = [], snapshotDate = '';
+async function loadRoutes(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROUTE_STORE) || '{}');
+    Object.entries(saved).forEach(([k,v]) => { if (AtlasRoutes.valid(v)) routeCache[k] = v; });
+  } catch(error) { console.warn('Cannot read route cache',error); toast('本机路线缓存不可读，将加载默认路线。'); }
+  try {
+    const response = await fetch('./route-snapshots.json',{signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const snapshot = await response.json();
+    snapshotDate = snapshot.generatedAt.slice(0,10);
+    Object.entries(snapshot.routes).forEach(([k,v]) => { if (AtlasRoutes.valid(v)) routeCache[k] = v; });
+  } catch(error) { console.warn('Cannot read bundled road routes',error); toast('默认道路快照暂不可用，将逐段尝试计算；失败路段会明确标注。',5000); }
+}
+function requestRoute(leg){
+  const key = AtlasRoutes.key(leg);
+  if (routeCache[key] || routePending.has(key) || routeErrors.has(key)) return;
+  const task = routeQueue.then(async () => {
+    if (!navigator.onLine) throw new Error('离线未保存此路段，联网后重试');
+    const response = await fetch(AtlasRoutes.url(leg),{signal:AbortSignal.timeout(20000)});
+    if (!response.ok) throw new Error(`道路服务 HTTP ${response.status}`);
+    routeCache[key] = AtlasRoutes.parse(leg,await response.json());
+    try {
+      localStorage.setItem(ROUTE_STORE,JSON.stringify(Object.fromEntries(Object.entries(routeCache).slice(-100))));
+    } catch(error) { console.warn('Cannot persist route cache',error); toast('路线已显示，但本机空间不足，无法保存供离线使用。',5000); }
+  }).catch(error => { console.warn('Road route unavailable',leg.id,error); routeErrors.set(key,error.message); })
+    .finally(() => { routePending.delete(key); updateRoute(); });
+  routePending.set(key,task);
+  routeQueue = task.then(() => new Promise(resolve => setTimeout(resolve,1100)));
+}
+function retryRoutes(){ routeErrors.clear(); updateRoute(); }
+function routeData(leg){ return routeCache[AtlasRoutes.key(leg)]; }
+function routeCaption(leg){
+  if (leg.kind === 'flight') return '✈ 航班示意 · 不计入自驾';
+  if (leg.kind === 'hike') return '徒步活动 · 未提供导航轨迹';
+  if (leg.kind === 'unknown') return '具体地址待确认 · 路程未计入';
+  if (leg.local) return leg.from.routeAnchor || leg.to.routeAnchor ? '轮渡接驳 · 船程与候船另计' : leg.approximate ? '同一区域 · 具体店址待选' : '同一地点 · 无新增车程';
+  const route = routeData(leg), error = routeErrors.get(AtlasRoutes.key(leg));
+  if (!route) return error ? '路线暂不可用 · 点此重试' : '正在计算道路与里程…';
+  return `${leg.kind === 'cycle' ? '骑行' : '自驾'} ${route.km.toFixed(1)} km · 约 ${fmtDur(route.min)}${leg.approximate ? ' · 区域估算' : ''}`;
+}
+function selectedRoute(){
+  return state.activeRoute || (routeLegs.find(l => l.to.id === state.activeItem && !l.local) ||
+    routeLegs.find(l => l.from.id === state.activeItem && !l.local))?.id || '';
+}
+function paintRouteSelection(){
+  if (map?.getLayer('route-active')) map.setFilter('route-active',['all',['==',['get','id'],selectedRoute()],
+    ['in',['get','k'],['literal',['drive','cycle']]]]);
+  $$('.route-leg').forEach(el => el.classList.toggle('active', el.dataset.leg === selectedRoute()));
+  const selected = routeLegs.find(l => l.id === selectedRoute());
+  $$('.selected-route-info').forEach(el => {
+    el.textContent = el.closest('.icard').dataset.id === state.activeItem && selected
+      ? `${selected.from.id === state.activeItem ? '去下一站' : '到这里'} · ${routeCaption(selected)}` : '';
+  });
+}
 function updateRoute(){
-  if (!map) return;
-  const src = map.getSource('route'); if (!src) return;
-  const d = cur(), features = [], waits = [], stats = {}, tok = ++routeTok;
-  if (d && state.mode === 'city' && state.filter === 'plan'){
-    const pts = visibleItems(d), days = [...new Set(pts.map(p => p.day))];
-    days.forEach((day, i) => {
-      const seg = pts.filter(p => p.day === day && p.time && (day === '12-31' ? AtlasCore.isLocated(p) : ['poi','manual'].includes(AtlasCore.accuracy(p)))); if (seg.length < 2) return;
-      const col = PAL[i % PAL.length]; stats[day] = { km: 0, min: 0, wait: false };
-      if (day === '12-31'){
-        features.push({type:'Feature', properties:{k:'coastal',c:'#0d9488'}, geometry:{type:'LineString',coordinates:seg.map(toMap)}});
-        return;
+  const d = cur(), features = [];
+  routeLegs = d && state.mode === 'city' ? [...new Set(planBase(d).map(p => p.day))]
+    .flatMap(day => AtlasRoutes.plan(planBase(d).filter(p => p.day === day))) : [];
+  let driveKm = 0, driveMin = 0, cycleKm = 0, unavailable = 0, pending = 0;
+  const feature = (leg, k, c, km = 0) => features.push({type:'Feature',properties:{id:leg.id,k,c:k === 'cycle' ? '#7c3aed' : k === 'drive' ? '#087f78' : '#677c8b',km},
+    geometry:{type:'LineString',coordinates:c.map(([lng,lat]) => toMap({lng,lat}))}});
+  for (const leg of routeLegs){
+    const el = $(`.route-leg[data-leg="${leg.id}"]`);
+    if (!['drive','cycle'].includes(leg.kind)){
+      if (leg.kind !== 'hike') feature(leg,leg.kind,[[leg.from.lng,leg.from.lat],[leg.to.lng,leg.to.lat]]);
+      if (leg.kind === 'unknown') unavailable++;
+    } else if (leg.local){
+      AtlasRoutes.connectors(leg,{c:leg.pts.map(p => [p.lng,p.lat])}).forEach(c => feature(leg,c.kind,c.c));
+    } else {
+      const route = routeData(leg);
+      if (route){
+        if (leg.kind === 'drive'){ driveKm += route.km; driveMin += route.min; } else cycleKm += route.km;
+        feature(leg,leg.kind,route.c,route.km);
+        AtlasRoutes.connectors(leg,route).forEach(c => feature(leg,c.kind,c.c));
+      } else {
+        if (routeErrors.has(AtlasRoutes.key(leg))) unavailable++; else { pending++; requestRoute(leg); }
+        feature(leg,'unavailable',[[leg.from.lng,leg.from.lat],[leg.to.lng,leg.to.lat]]);
       }
-      dayRuns(seg).forEach(r => {
-        if (r.kind !== 'drive'){ features.push({ type: 'Feature', properties: { k: r.kind, c: r.kind === 'hike' ? '#16a34a' : '#8b5cf6' }, geometry: { type: 'LineString', coordinates: r.pts.map(toMap) } }); return; }
-        const rd = roadCache[roadKey(r.pts)];
-        if (rd){ stats[day].km += rd.km; stats[day].min += rd.min;
-          features.push({ type: 'Feature', properties: { k: 'drive', c: col }, geometry: { type: 'LineString', coordinates: rd.c.map(([lng, lat]) => toMap({ lng, lat })) } }); }
-        else { features.push({ type: 'Feature', properties: { k: 'wait', c: '#94a3b8' }, geometry: { type: 'LineString', coordinates: r.pts.map(toMap) } });
-          if (!roadFailed.has(roadKey(r.pts))){ stats[day].wait = true; waits.push(road(r.pts)); } }
-      });
-    });
+    }
+    if (el) {
+      const route = routeData(leg), short = route ? AtlasRoutes.shortfall(leg,route) : 0;
+      el.querySelector('.leg-distance').textContent = routeCaption(leg);
+      el.querySelector('.leg-detail').textContent = routeErrors.get(AtlasRoutes.key(leg)) ||
+        (short > 0 ? `计划间隔不足，光路上就多需约 ${short} 分钟` :
+          leg.pts.length > 2 ? `途经 ${leg.pts.slice(1,-1).map(p => p.name).join(' → ')}` :
+          leg.from.routeAnchor || leg.to.routeAnchor ? '驾车至陆侧码头 · 船程与候船另计' :
+          leg.coastal ? '避高速连接段 · 不全程临海' :
+          route?.accessKm?.some(km => km > .1) ? '道路终点至地点的虚线为进场接驳，不计入驾驶' : '');
+      el.classList.toggle('warning', short > 0 || routeErrors.has(AtlasRoutes.key(leg)));
+    }
   }
-  src.setData({ type: 'FeatureCollection', features });
-  $$('.dayh[data-day]').forEach(h => { const st = stats[h.dataset.day], el = h.querySelector('.dstat'); if (!el) return;
-    el.textContent = !st ? '' : st.wait ? '🚗 路段加载中…' : st.km > 0.3 ? `已确认路段约 ${Math.round(st.km)} km` : ''; });
-  if (waits.length) Promise.all(waits).then(() => { if (tok === routeTok) updateRoute(); });
+  routeFeatures = features;
+  map?.getSource('route')?.setData({type:'FeatureCollection',features});
+  $('#routeSummary').innerHTML = `<div class="route-totals"><b>${unavailable || pending ? '已规划' : '自驾'} ${driveKm.toFixed(1)} <small>km</small></b><span>纯驾驶约 ${fmtDur(driveMin)}${cycleKm ? ` · 骑行 ${cycleKm.toFixed(1)} km` : ''}</span></div>
+    <small title="不含停留、堵车及进场接驳；道路快照 ${snapshotDate || '实时请求'}">${pending ? `${pending} 段计算中 · ` : ''}${unavailable ? `${unavailable} 段未计入 · ` : ''}实线道路 / 虚线示意 · 估算不含停留与堵车</small>
+    ${routeErrors.size ? '<button onclick="retryRoutes()">重试道路计算 ↻</button>' : ''}`;
+  paintRouteSelection();
+}
+function focusLeg(id){
+  const leg = routeLegs.find(l => l.id === id); if (!leg) return;
+  if (routeErrors.has(AtlasRoutes.key(leg))) { routeErrors.delete(AtlasRoutes.key(leg)); updateRoute(); }
+  focusItem(leg.to.id, false);
+  state.activeRoute = id; paintRouteSelection();
+  if (!map) return;
+  const bounds = new maplibregl.LngLatBounds();
+  const route = routeData(leg);
+  (route ? route.c.map(([lng,lat]) => ({lng,lat})) : leg.pts).forEach(p => bounds.extend(toMap(p)));
+  map.fitBounds(bounds,{padding:mapPad(),maxZoom:15,duration:300});
 }
 
 function renderMarkers(){
   if (!map) return;
+  markerZoom = map.getZoom();
   markers.forEach(m => m.remove()); markers = [];
   const d = cur(); if (!d) return updateRoute();
   const groups = new Map();
-  visibleItems(d).filter(AtlasCore.isLocated).forEach(it => {
+  visibleItems(d).forEach(it => {
     const key = `${it.lng.toFixed(6)},${it.lat.toFixed(6)}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(it);
   });
-  [...groups.values()].forEach((group, i) => {
+  const clusters = [];
+  [...groups.values()].forEach(group => {
+    const p = map.project(toMap(group[0]));
+    const nearby = markerZoom < 9 ? clusters.find(c => {
+      const q = map.project(toMap(c[0]));
+      return Math.hypot(p.x - q.x,p.y - q.y) < 25;
+    }) : null;
+    if (nearby) nearby.push(...group); else clusters.push(group);
+  });
+  clusters.forEach((group, i) => {
     const it = group.find(x => x.id === state.activeItem) || group.find(x => AtlasCore.accuracy(x) === 'poi') || group[0];
-    const t = TYPES[it.type]; const el = document.createElement('div');
-    el.className = 'mpin' + (AtlasCore.accuracy(it) === 'area' ? ' approximate' : '') + (it.id === state.activeItem ? ' active' : ''); el.style.setProperty('--c', t.color);
-    el.innerHTML = `<div class="mpin-in" style="animation-delay:${Math.min(i, 10) * 40}ms"><span>${t.icon}</span></div><b class="mnum">${group.map(x => numOf(d, x.id)).join('/')}</b>
+    const t = TYPES[it.type]; const el = document.createElement('button');
+    const nums = group.map(x => numOf(d,x.id)).sort((a,b) => a - b);
+    const label = nums.length === 1 ? String(nums[0]) : nums.every((n,i) => n === nums[0] + i) ? `${nums[0]}–${nums.at(-1)}` : `${nums[0]}+${nums.length - 1}`;
+    el.type = 'button'; el.setAttribute('aria-label',group.map(x => `${numOf(d,x.id)}. ${x.name}`).join(' / '));
+    el.className = 'mpin' + (!['poi','manual'].includes(AtlasCore.accuracy(it)) ? ' approximate' : '') + (it.id === state.activeItem ? ' active' : ''); el.style.setProperty('--c', t.color);
+    el.innerHTML = `<div class="mpin-in" style="animation-delay:${Math.min(i, 10) * 40}ms"><span>${t.icon}</span></div><b class="mnum">${label}</b>
       <div class="mlabel">${it.time ? `<i>${esc(it.time)}</i>` : ''}${esc(it.name.length > 16 ? it.name.slice(0, 15) + '…' : it.name)}</div>`;
-    el.addEventListener('click', e => { e.stopPropagation(); focusItem(it.id); });
-    const m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(toMap(it)).addTo(map);
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      const next = group[(group.findIndex(x => x.id === state.activeItem) + 1) % group.length];
+      focusItem(next.id);
+    });
+    const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(toMap(it)).addTo(map);
     m._id = it.id; m._ids = group.map(x => x.id); markers.push(m);
   });
   syncZoomCls(); updateRoute();
 }
 function cityCamera(d){
-  const vis = visibleItems(d).filter(AtlasCore.isLocated), pts = vis.length ? vis : [d];
+  const vis = visibleItems(d), pts = vis.length ? vis : [d];
   if (pts.length === 1) return { center: toMap(pts[0]), zoom: 14, padding: isMob() ? mapPad() : NOPAD };
   const b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend(toMap(p)));
+  routeFeatures.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c)));
   const cam = map.cameraForBounds(b, { padding: mapPad(), maxZoom: 15.5 });
   return cam ? { center: cam.center, zoom: cam.zoom, padding: NOPAD } : { center: toMap(d), zoom: 11, padding: NOPAD };
 }
 const isMob = () => innerWidth <= 820;
 const NOPAD = { top: 0, bottom: 0, left: 0, right: 0 };
 function mapPad(){
-  if (!isMob()) return { top: 90, bottom: 90, left: 70, right: 460 };
-  if (innerHeight < 500 && innerWidth > innerHeight) return {top:100,bottom:30,left:24,right:Math.round(innerWidth * .55) + 20};
-  const h = $('#drawer').getBoundingClientRect().height || innerHeight * .5;
-  return { top: 120, bottom: Math.min(h + 18, innerHeight - 250), left: 34, right: 34 };
+  return isMob() ? {top:55,bottom:38,left:32,right:76} : {top:90,bottom:70,left:60,right:80};
 }
 function fitCity(dur = 300){ const d = cur(); if (!d || !map) return; popup.remove(); state.activeItem = null; syncActive();
+  state.activeRoute = null; paintRouteSelection();
   map.flyTo({ ...cityCamera(d), pitch: PITCH(), bearing: 0, duration: dur, essential: true }); }
 
+let cityRequest = 0;
 async function enterCity(id, day = 'all'){
   const d = byId(id); if (!d) return;
-  try { await ensureMap(); } catch(e){ console.error(e); toast('地图暂不可用，请在行程中查看详情或重试', 5000); return; }
+  const request = ++cityRequest;
   state.current = id; state.filter = 'plan'; state.day = day; state.activeItem = null; state.mode = 'city';
-  popup.remove(); renderDrawer(); renderList();
-  setAutoRotate(false, true);
+  state.activeRoute = null;
+  if (day !== 'all') {
+    try { localStorage.setItem('travel-atlas-selected-day',day); } catch(error) { console.warn('Cannot persist selected day',error); }
+  }
   document.body.classList.add('city');
+  popup?.remove(); renderDrawer(); renderList();
+  setAutoRotate(false, true);
   if (globe){ globe.pauseAnimation(); $('#globe').style.visibility = 'hidden'; }
+  try { await ensureMap(); } catch(e){ console.error(e); $('#mapStatus').hidden = false; $('#mapStatus').textContent = '地图暂不可用；日程与里程仍可阅读。点击“日程路线”重试。'; return; }
+  if (request !== cityRequest || state.mode !== 'city') return;
   map.resize();
   $('#map').classList.add('show'); renderMarkers();
-  map.jumpTo({ ...cityCamera(d), pitch: 0, bearing: 0 });
+  if (state.activeItem) focusItem(state.activeItem); else map.jumpTo({ ...cityCamera(cur()), pitch: 0, bearing: 0 });
 }
 function exitCity(){
   if (state.mode !== 'city') return;
+  cityRequest++;
   state.mode = 'globe'; state.current = null; state.activeItem = null;
-  popup.remove(); markers.forEach(m => m.remove()); markers = []; updateRoute();
+  popup?.remove(); markers.forEach(m => m.remove()); markers = []; updateRoute();
   document.body.classList.add('itinerary');
   if (globe) globe.pauseAnimation();
   $('#map').classList.remove('show'); document.body.classList.remove('city');
   renderList();
 }
 
-function focusItem(id){
+function focusItem(id, fly = true){
   const it = allItems().find(x => x.id === id); if (!it) return;
   if (!visibleItems(cur()).some(x => x.id === id)){
     state.filter = 'plan'; state.day = it.day || 'all';
@@ -1002,29 +1130,31 @@ function focusItem(id){
     renderDrawer(); renderMarkers();
   }
   const d = cur();
-  state.activeItem = id; syncActive();
-  if (!AtlasCore.isLocated(it)){
-    popup.remove();
-    $(`.icard[data-id="${id}"]`)?.scrollIntoView({block:'nearest'});
-    return toast('具体位置待确认，请用卡片上的“搜索地点”，不要按旧参考点导航', 5000);
-  }
+  state.activeItem = id; state.activeRoute = null; syncActive();
+  $(`.icard[data-id="${id}"] .stop-select`)?.scrollIntoView({behavior:'smooth',block:'start'});
+  if (!map) return;
   const c = toMap(it);
-  map.flyTo({ center: c, zoom: AtlasCore.accuracy(it) === 'area' ? 12 : 16, pitch: 0, padding: isMob() ? mapPad() : NOPAD, duration: 300, essential: false });
+  if (fly) map.flyTo({ center: c, zoom: AtlasCore.accuracy(it) === 'unverified' ? 11 : AtlasCore.accuracy(it) === 'area' ? 13 : 16, pitch: 0, padding: mapPad(), duration: 300, essential: false });
   const t = TYPES[it.type];
   popup.setLngLat(c).setHTML(`<div class="pop"><b>${numOf(d, id)}. ${t.icon} ${esc(it.name)}</b>${it.day ? `<small>${esc(it.day)} ${esc(it.time || '')}</small>` : ''}<p>${esc(it.desc || '')}</p>
     <a href="${navUrl(it)}" target="_blank" rel="noopener">🧭 ${navLabel(it)} →</a></div>`).addTo(map);
-  $(`.icard[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!AtlasCore.isLocated(it)) toast('已定位参考区域；具体地址未确认，请搜索或编辑地点。',4500);
 }
 function navUrl(it){ return AtlasCore.navUrl(it, ownerOf(it.id)?.name || ''); }
 function navLabel(it){ return ['poi','manual'].includes(AtlasCore.accuracy(it)) ? '高德导航' : '搜索地点'; }
 function locationInfo(it){
-  const labels = {poi:'已核对地图 POI · 非停车入口',manual:'用户确认点位',area:'区域参考 · 非具体店址',unverified:'具体位置待确认 · 不显示旧参考点'};
-  const link = /^https:\/\/(www\.)?amap\.com\/place\/[A-Za-z0-9]+$/.test(it.locationSource || '') ? `<a href="${esc(it.locationSource)}" target="_blank" rel="noopener">坐标来源 ↗</a>` : '';
+  const labels = {poi:'已核对公开地图点位 · 入口另确认',manual:'用户确认点位',area:'区域参考 · 非具体店址',unverified:'具体地址未确认 · 仅定位参考区域'};
+  const link = /^https:\/\/((www\.)?amap\.com\/place\/|hk\.trip\.com\/hotels\/)/.test(it.locationSource || '') ? `<a href="${esc(it.locationSource)}" target="_blank" rel="noopener">坐标来源 ↗</a>` : '';
   return `<div class="location-info">${labels[AtlasCore.accuracy(it)] || labels.unverified}${link}${it.address ? `<br>${esc(it.address)}` : ''}</div>`;
 }
 function syncActive(){
-  $$('.icard').forEach(c => c.classList.toggle('active', c.dataset.id === state.activeItem));
+  $$('.icard').forEach(c => {
+    const active = c.dataset.id === state.activeItem;
+    c.classList.toggle('active',active);
+    c.querySelector('.stop-select')?.setAttribute('aria-expanded',String(active));
+  });
   markers.forEach(m => m.getElement().classList.toggle('active', m._ids.includes(state.activeItem)));
+  paintRouteSelection();
 }
 
 /* ======================= 渲染 UI ======================= */
@@ -1074,7 +1204,7 @@ function renderTrip(){
         <span class="td-go">地图 ›</span></button>
       ${day === '12-31' ? `<p class="coastal-note">${esc(COASTAL_NOTE)}</p>` : ''}
       <div class="td-its">${its.map(it => `<details class="trip-stop" data-id="${it.id}" ${expanded.has(it.id) ? 'open' : ''}>
-        <summary class="td-it ${it.id === nextId ? 'next' : ''}"><span class="time">${esc(it.time || '备选')}</span><i>${TYPES[it.type].icon}</i><span class="nm">${esc(it.name)}</span><span aria-hidden="true">⌄</span></summary>
+        <summary class="td-it ${it.id === nextId ? 'next' : ''}" onclick="openItem('${it.id}')"><span class="time">${esc(it.time || '备选')}</span><i>${TYPES[it.type].icon}</i><span class="nm">${esc(it.name)}</span><span aria-hidden="true">⌖</span></summary>
         <div class="stop-detail"><p>${esc(it.desc || '')}</p>${locationInfo(it)}${it.tips ? `<p class="tip">${esc(it.tips)}</p>` : ''}<small>${esc(it.price || '')}</small>
         <div class="stop-actions"><a href="${navUrl(it)}" target="_blank" rel="noopener">${navLabel(it)} ↗</a><button onclick="openItem('${it.id}')">查看地图</button><button onclick="openModal({kind:'${it.type}',destId:'${ownerOf(it.id).id}',editId:'${it.id}'})">编辑</button></div></div>
       </details>`).join('')}</div>
@@ -1092,7 +1222,14 @@ async function openItem(id){ const it = allItems().find(x => x.id === id); if (!
   if (state.mode !== 'city') await enterCity((it.day ? dayMain(it.day) : ownerOf(id)).id, it.day || 'all');
   if (state.mode !== 'city') return;
   focusItem(id); }
-const COASTAL_NOTE = '上午在海口游玩，11:30 左右出发，13:15 文昌椰子鸡；下午东郊椰林 → 潭门 → 博鳌，沿环岛旅游公路分段慢行，约 20:00 到万宁。均为弹性计划；拥堵时缩短停留，不赶夜路。地图连线只是停靠顺序，不保证贴海或避开高速，请逐段检查导航。';
+const COASTAL_NOTE = '上午海口，近中午经海文大桥到文昌铺前吃椰子鸡；下午向东郊、潭门、博鳌南下，晚到万宁。沿海绕行较长，地图已加入沿海途经点并降低高速优先级；部分连接段不临海。道路估算不含停留与堵车，累了就缩短行程或就近休息，不赶夜路。';
+function resumeJourney(){
+  const days = tripDays();
+  const saved = localStorage.getItem('travel-atlas-selected-day');
+  const day = days.includes(saved) ? saved : days.includes(todayKey()) ? todayKey() : days.find(d => d === '12-31') || days[0];
+  if (day) return enterCity(dayMain(day).id,day);
+  toggleSide();
+}
 function stepDay(dir){
   const days = tripDays(); if (!days.length) return; let i = days.indexOf(state.day);
   if (i < 0){ const own = sortedItems(cur()).map(x => x.day).filter(Boolean); i = days.indexOf(dir > 0 ? own[0] : own[own.length - 1]) - dir; }
@@ -1100,31 +1237,24 @@ function stepDay(dir){
 }
 function renderDrawer(){
   const d = cur(); if (!d) return;
-  $('#routeNote').textContent = state.day === '12-31'
-    ? '沿海停靠顺序示意，不是实际道路。逐段核对环岛旅游公路；最快导航可能走高速。'
-    : '实线：已确认点间的道路估算；虚线：示意。未确认地点不参与路线，非完整车程。';
+  $('#routeNote').textContent = '实线：自驾 / 骑行道路 · 虚线：接驳 / 航班 / 未规划';
   $('#drawer').style.setProperty('--c', d.color);
   const hero = $('#drHero'); hero.dataset.em = d.emoji || '📍';
   const byDay = state.day !== 'all', days = tripDays(), di = days.indexOf(state.day);
-  hero.innerHTML = `<div class="dr-top"><button class="back" onclick="exitCity()">← 全程</button>
-      <div class="dnav"><button class="back" ${byDay && di <= 0 ? 'disabled' : ''} onclick="stepDay(-1)" title="前一天">‹</button>
-        <button class="back" ${byDay && di >= days.length - 1 ? 'disabled' : ''} onclick="stepDay(1)" title="后一天">›</button></div>
-      <div style="display:flex;gap:6px"><button class="back" onclick="fitCity()" title="总览">🗺</button><button class="back mob" onclick="openModal({kind:TYPES[state.filter]?state.filter:'sport',destId:state.current})" title="添加地点">＋</button><button class="back" onclick="openModal({kind:'dest',editId:'${d.id}'})" title="编辑目的地">✎</button><button class="back desk" onclick="deleteDest('${d.id}')">🗑</button></div></div>
-    ${byDay ? `<div class="en">${esc(dayLabel(state.day).split(' · ').reverse().join(' · '))}</div><h2>${dayDests(state.day).map(x => `${esc(x.emoji || '')} ${esc(x.name)}`).join(' → ')}</h2>`
-      : `<div class="en">${esc(d.en || '')} · ${esc(d.country || '')}</div><h2>${esc(d.emoji || '')} ${esc(d.name)}</h2>`}
-    <p>${esc(state.day === '12-31' ? COASTAL_NOTE : d.intro || '')}</p>
-    <div class="dr-meta">${d.days ? `<span>🗓 ${d.days} 晚</span>` : d.date ? `<span>🗓 ${esc(d.date)}</span>` : ''}${d.best ? `<span>🌤 ${esc(d.best)}</span>` : ''}<span>📍 ${d.items.length} 个地点</span></div>`;
+  hero.innerHTML = `<div class="day-title"><div><small>${byDay ? `DAY ${dayNum(state.day)} · ${esc(state.day)}` : '目的地收藏'}</small>
+    <h2>${byDay ? dayDests(state.day).map(x => esc(x.name)).join(' → ') : esc(d.name)}</h2></div>
+    <button class="back" onclick="document.body.classList.toggle('show-filters');renderTabs()" aria-label="筛选地点类型">筛选</button></div>`;
   renderTabs(); renderDays(); renderItems();
 }
 function renderDays(){
   const d = cur(); if (!d) return;
-  const own = new Set(d.items.map(x => x.day));
-  $('#days').innerHTML = [`<button class="${state.day === 'all' ? 'on' : ''}" onclick="setDay('all')">${esc(d.name)} 全部</button>`,
-    ...tripDays().map(x => `<button class="${state.day === x ? 'on' : ''} ${own.has(x) ? '' : 'far'}" onclick="setDay('${x}')"><b>D${dayNum(x)}</b> ${esc(x)}</button>`)].join('');
+  $('#days').innerHTML = [(state.day === 'all' ? `<button class="on" aria-pressed="true" onclick="setDay('all')">${esc(d.name)}</button>` : ''),
+    ...tripDays().map(x => `<button data-day="${x}" class="${state.day === x ? 'on' : ''}" aria-pressed="${state.day === x}" onclick="setDay('${x}')"><b>D${dayNum(x)}</b><span>${esc(x.replace('-','/'))}</span></button>`)].join('');
   $('#days .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 function setDay(x){
-  state.day = x; state.activeItem = null; popup.remove();
+  state.day = x; state.filter = 'plan'; state.activeItem = null; state.activeRoute = null; popup?.remove();
+  try { localStorage.setItem('travel-atlas-selected-day',x); } catch(error) { console.warn('Cannot persist selected day',error); }
   if (x !== 'all'){ const m = dayMain(x); if (m) state.current = m.id; }
   renderDrawer(); renderMarkers(); fitCity(); renderList(); $('#items').scrollTop = 0;
 }
@@ -1137,21 +1267,30 @@ $$('.tab').forEach(t => t.onclick = () => { state.filter = t.dataset.f; state.ac
 function renderItems(){
   const d = cur(); if (!d) return;
   const list = visibleItems(d);
+  const legs = [...new Set(planBase(d).map(it => it.day))].flatMap(day => AtlasRoutes.plan(planBase(d).filter(it => it.day === day)));
   let lastDay = null, html = '';
   list.forEach((it, i) => { const t = TYPES[it.type];
-    if (state.filter === 'plan' && it.day !== lastDay){ lastDay = it.day; html += `<div class="dayh" data-day="${esc(it.day || '')}">📅 ${esc(dayLabel(it.day))}<span class="dstat"></span></div>`; }
+    if (state.day === 'all' && it.day !== lastDay){ lastDay = it.day; html += `<div class="dayh">📅 ${esc(dayLabel(it.day))}</div>`; }
+    const leg = legs.find(l => l.to.id === it.id);
+    if (leg && state.filter === 'plan') html += `<button class="route-leg" data-leg="${leg.id}" onclick="focusLeg('${leg.id}')"><span class="leg-distance">${routeCaption(leg)}</span><small class="leg-detail"></small></button>`;
     html += `
-    <div class="icard ${it.id === state.activeItem ? 'active' : ''}" data-id="${it.id}" style="--c:${t.color};--i:${Math.min(i, 12)}" onclick="focusItem('${it.id}')">
-      <div class="ic-icon">${t.icon}<b class="num">${numOf(d, it.id)}</b></div>
-      <div class="ic-body"><div class="ic-top">${it.time ? `<span class="time">${esc(it.time)}</span>` : (it.day ? '<span class="time">备选</span>' : '')}<b>${esc(it.name)}</b><span class="tag">${t.label}</span></div>
+    <article class="icard ${it.id === state.activeItem ? 'active' : ''}" data-id="${it.id}" style="--c:${t.color}">
+      <button class="stop-select" aria-expanded="${it.id === state.activeItem}" onclick="focusItem('${it.id}')">
+        <span class="stop-number">${numOf(d,it.id)}</span><span class="stop-heading"><span class="stop-time">${esc(it.time || '备选')} <small>${t.icon} ${t.label}${!['poi','manual'].includes(AtlasCore.accuracy(it)) ? ' · 区域参考' : ''}</small></span><b>${esc(it.name)}</b></span><span class="stop-arrow">⌖</span>
+      </button>
+      <div class="ic-detail">
+      <div class="selected-route-info"></div>
+      <div class="ic-body">
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
         ${locationInfo(it)}
         <div class="ic-meta">${esc(it.price || '')}<a class="navl" onclick="event.stopPropagation()" target="_blank" rel="noopener" href="${navUrl(it)}">🧭 ${navLabel(it)}</a></div>
         ${it.tips ? `<div class="tip">💡 ${esc(it.tips)}</div>` : ''}</div>
-      <div class="ic-act" onclick="event.stopPropagation()">
-        <button title="编辑" onclick="openModal({kind:'${it.type}',destId:'${ownerOf(it.id).id}',editId:'${it.id}'})">✎</button>
-        <button title="删除" onclick="deleteItem('${it.id}')">🗑</button></div>
-    </div>`; });
+      <div class="ic-act">
+        <button onclick="openModal({kind:'${it.type}',destId:'${ownerOf(it.id).id}',editId:'${it.id}'})">编辑地点</button>
+        <button onclick="deleteItem('${it.id}')">删除</button></div>
+      </div>
+    </article>`; });
+  if (state.day === '12-31' && state.filter === 'plan') html += `<details class="day-note"><summary>沿海怎么走 · 时间与停留建议</summary><p>${esc(COASTAL_NOTE)}</p></details>`;
   $('#items').innerHTML = html || `<div class="empty">这里还空空的 ✨<br>点击下方「＋ 添加地点」<br>收藏你想去的${TYPES[state.filter]?.name || '地方'}</div>`;
   if (state.mode === 'city') updateRoute();
 }
@@ -1240,11 +1379,13 @@ function saveModal(){
     const data = { type: k, name, lat, lng, coordinateSystem:'WGS84', locationAccuracy:$('#fConfirmed').checked ? 'manual' : 'unverified', desc: $('#fDesc').value.trim(), price: $('#fPrice').value.trim(), rating, tips: $('#fTips').value.trim(), day, time };
     let itemId = modalCtx.editId;
     if (itemId){ const src = byId(modalCtx.destId); const it = src.items.find(x => x.id === itemId);
-      const locationChanged = it.lat !== lat || it.lng !== lng || it.name !== name;
+      const locationChanged = Math.abs(it.lat - lat) > .000001 || Math.abs(it.lng - lng) > .000001 || it.name !== name;
+      if (!locationChanged && !$('#fConfirmed').checked) data.locationAccuracy = it.locationAccuracy || 'unverified';
       if (!locationChanged && $('#fConfirmed').checked && it.locationAccuracy === 'poi') data.locationAccuracy = 'poi';
-      if (locationChanged){ delete it.locationSource; delete it.address; }
+      if (locationChanged){ delete it.locationSource; delete it.address; delete it.locationRef; delete it.routeVia; delete it.routeAnchor; }
       Object.assign(it, data); if (src.id !== destId){ src.items = src.items.filter(x => x !== it); d.items.push(it); } }
     else { itemId = uid(); d.items.push({ id: itemId, ...data }); }
+    state.dests = AtlasCore.normalize(state.dests);
     if (!save()) return;
     renderList(); closeModal(); toast(`${TYPES[k].icon} 已保存「${name}」`);
     if (state.mode === 'city'){ state.current = destId; state.filter = 'plan'; state.day = day || 'all'; renderDrawer(); renderMarkers(); focusItem(itemId); }
@@ -1422,7 +1563,7 @@ async function boot(){
     }
     const migrated = localStorage.getItem('travel-atlas-edition') === '2';
     const baseline = seed ? AtlasCore.normalize(JSON.parse(seed)) : migrated ? SAMPLE : AtlasCore.normalize(LEGACY_SAMPLE);
-    state.dests = AtlasCore.migrate(local, baseline, SAMPLE);
+    state.dests = AtlasCore.normalize(AtlasCore.migrate(local, baseline, SAMPLE));
     if (local && !migrated) localStorage.setItem('travel-atlas-before-coastal-v2', raw);
     if (persist()){
       localStorage.setItem('travel-atlas-edition', '2');
@@ -1430,6 +1571,8 @@ async function boot(){
     }
     refreshGlobe(); renderList(); Sync.idle();
     $('#loader').classList.add('done');
+    await loadRoutes();
+    await resumeJourney();
     if (local && !migrated) toast('已更新未修改的默认安排；你的编辑已保留，旧版已在本机备份', 6000);
   } catch(e){
     console.error('Itinerary startup failed', e);
@@ -1442,6 +1585,7 @@ setSideView('days'); initSheet($('#side')); initSheet($('#drawer')); setSnap($('
 setInterval(() => { if (globe && state.mode === 'globe' && !document.hidden && !document.body.classList.contains('itinerary')) declutter(); }, 1200);
 setInterval(() => { if (!document.hidden && (todayKey() >= '12-30' || todayKey() <= '01-04')) renderTrip(); }, 60000);
 addEventListener('resize', () => { setSnap($('#side'), +$('#side').dataset.snap || 1); setSnap($('#drawer'), +$('#drawer').dataset.snap || 1); });
+addEventListener('online', () => { retryRoutes(); if (map && state.mode === 'city') setStyle(styleKey); });
 (() => { const b = $('#btnSync'); let lp = null, long = false;
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('pointerdown', () => { long = false; lp = setTimeout(() => { long = true; Sync.setup(); }, 650); });

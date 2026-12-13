@@ -1,7 +1,7 @@
-const CACHE = 'travel-atlas-coastal-v2';
+const CACHE = 'travel-atlas-routes-v3';
 const SHELL = [
-  './', './index.html', './data.json', './atlas-core.js', './mobile.css', './install.js',
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './vendor/maplibre-gl.css'
+  './', './index.html', './data.json', './atlas-core.js', './routes.js', './route-snapshots.json', './mobile.css', './install.js',
+  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './vendor/maplibre-gl.css', './vendor/maplibre-gl.js'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));

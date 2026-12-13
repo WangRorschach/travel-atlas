@@ -15,15 +15,15 @@ async function installPwa() {
 }
 function networkStatus() {
   document.querySelector('#networkStatus').textContent = navigator.onLine
-    ? 'Travel Atlas · 行程离线可读 / 地图需联网'
-    : '当前离线 · 可看行程，地图与导航需联网';
+    ? '点地点看位置 · 点路段看里程'
+    : '当前离线 · 已存路线可读，底图需联网';
 }
 addEventListener('online', networkStatus);
 addEventListener('offline', networkStatus);
 networkStatus();
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
-    document.querySelector('#cacheStatus').textContent = '离线行程已就绪（地图瓦片不离线保存）。';
+    document.querySelector('#cacheStatus').textContent = '离线行程与默认道路线路已就绪（底图瓦片不离线保存）。';
   }).catch(error => {
     console.error('Offline setup failed', error);
     document.querySelector('#cacheStatus').textContent = '离线缓存失败，请联网重试；当前未保证离线可用。';

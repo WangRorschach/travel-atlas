@@ -23,6 +23,9 @@
       if (d.via && !['flight', 'drive', 'rail'].includes(d.via)) throw new Error('交通方式无效');
       d.items.forEach(it => {
         point(it);
+        for (const p of [...(it.routeVia || []), ...(it.routeAnchor ? [it.routeAnchor] : [])]) {
+          if (!Number.isFinite(p.lat) || Math.abs(p.lat) > 90 || !Number.isFinite(p.lng) || Math.abs(p.lng) > 180) throw new Error('途经点经纬度无效');
+        }
         if (!types.has(it.type)) throw new Error('地点分类无效');
         if (it.day && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(it.day)) throw new Error('日期请使用 MM-DD');
         if (it.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(it.time)) throw new Error('时间请使用 HH:mm');
@@ -51,11 +54,23 @@
   }
   function normalize(data) {
     const copy = structuredClone(validate(data));
-    copy.forEach(d => [d, ...d.items].forEach(p => {
+    copy.forEach(d => [d, ...d.items.flatMap(it => [it, ...(it.routeVia || []), ...(it.routeAnchor ? [it.routeAnchor] : [])])].forEach(p => {
       if (p.coordinateSystem === 'GCJ-02') [p.lng, p.lat] = gcj2wgs(p.lng, p.lat);
       else if (p.coordinateSystem && p.coordinateSystem !== 'WGS84') throw new Error('不支持的坐标体系');
       p.coordinateSystem = 'WGS84';
     }));
+    const items = copy.flatMap(d => d.items);
+    function resolve(p, seen = new Set()) {
+      if (!p.locationRef || p.locationAccuracy === 'manual') return;
+      if (seen.has(p.id)) throw new Error('区域参考不能循环引用');
+      const ref = items.find(it => it.id === p.locationRef);
+      if (!ref) return;
+      seen.add(p.id); resolve(ref, seen);
+      p.lat = ref.lat; p.lng = ref.lng;
+      p.locationAccuracy = 'area';
+      p.locationSource = ref.locationSource;
+    }
+    items.forEach(it => resolve(it));
     return copy;
   }
   // Three-way migration updates unchanged defaults, preserving edits, additions and deletions.
@@ -70,6 +85,9 @@
         merged.locationAccuracy = value.locationAccuracy || 'unverified';
         delete merged.locationSource;
         delete merged.address;
+        delete merged.locationRef;
+        delete merged.routeVia;
+        delete merged.routeAnchor;
       }
       return merged;
     }
