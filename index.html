@@ -69,6 +69,10 @@ body.flying #side,body.side-hide #side{transform:translateX(-380px);opacity:0}
 
 /* ---------- 底部控制栏 ---------- */
 #dock{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;padding:8px;border-radius:20px;transition:transform .6s var(--ease)}
+#btnSync .dot{width:7px;height:7px;border-radius:50%;background:#64748b}
+#btnSync[data-st=ok] .dot{background:#22c55e}#btnSync[data-st=busy] .dot{background:#f59e0b;animation:pulse 1s infinite}
+#btnSync[data-st=err] .dot{background:#ef4444}#btnSync[data-st=ro] .dot{background:#38bdf8}
+@keyframes pulse{50%{opacity:.3}}
 .dbtn{display:flex;align-items:center;gap:7px;padding:10px 15px;border-radius:14px;font-size:13.5px;white-space:nowrap;transition:all .25s var(--ease)}
 .dbtn:hover{background:rgba(255,255,255,.09);transform:translateY(-2px)}
 .dbtn.primary{background:var(--grad);color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(255,95,162,.35)}
@@ -313,6 +317,8 @@ body.city #styleSw,body.city #dock{background:rgba(14,20,38,.9)}
   <button class="dbtn" onclick="exportData()" title="导出 JSON">⤓ <span class="t">导出</span></button>
   <button class="dbtn" onclick="$('#fileIn').click()" title="导入 JSON">⤒ <span class="t">导入</span></button>
   <button class="dbtn" onclick="resetData()" title="恢复示例">↺</button>
+  <div class="dsep"></div>
+  <button class="dbtn" id="btnSync" title="点击同步 · 长按设置 GitHub 令牌"><span class="dot"></span>☁ <span class="t" id="syncTxt">同步</span></button>
   <input type="file" id="fileIn" accept=".json" class="hide" onchange="importData(this)">
 </div>
 
@@ -502,7 +508,66 @@ function load(){ try { const d = JSON.parse(localStorage.getItem(STORE)); if (Ar
 const state = { dests: load(), current: null, mode: 'globe', filter: 'plan', day: 'all', flying: false, picking: false, rotate: true, activeLeg: -1, activeItem: null, routes: [] };
 const byId = id => state.dests.find(d => d.id === id);
 const cur = () => byId(state.current);
-function save(){ localStorage.setItem(STORE, JSON.stringify(state.dests)); renderStats(); }
+function save(){ localStorage.setItem(STORE, JSON.stringify(state.dests)); renderStats(); Sync.dirty(); }
+
+/* ======================= GitHub 同步（data.json） ======================= */
+const Sync = (() => {
+  const REPO = 'WangRorschach/travel-atlas', FILE = 'data.json', API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
+  const K_TOKEN = 'travel-atlas-gh-token', K_DIRTY = 'travel-atlas-dirty';
+  let sha = null, timer = null, busy = false;
+  const token = () => localStorage.getItem(K_TOKEN) || '';
+  const isDirty = () => localStorage.getItem(K_DIRTY) === '1';
+  const hdr = () => ({ Accept: 'application/vnd.github+json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) });
+  const enc = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+  const dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  function ui(st, txt){ const b = $('#btnSync'); if (!b) return; b.dataset.st = st; $('#syncTxt').textContent = txt; }
+  function idle(){ ui(token() ? (isDirty() ? 'err' : 'ok') : 'ro', token() ? (isDirty() ? '未同步' : '已同步') : '只读'); }
+  async function fetchRemote(){
+    try { const r = await fetch(API + '?ref=main&t=' + Date.now(), { headers: hdr(), cache: 'no-store' });
+      if (r.ok){ const j = await r.json(); sha = j.sha; return JSON.parse(dec(j.content)); }
+      if (r.status === 401) toast('GitHub 令牌无效，请重新设置');
+    } catch(e){}
+    try { const r = await fetch('./data.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) return await r.json(); } catch(e){}
+    return null;
+  }
+  function apply(d){
+    if (!Array.isArray(d) || !d.length || JSON.stringify(d) === JSON.stringify(state.dests)) return false;
+    state.dests = d; localStorage.setItem(STORE, JSON.stringify(d));
+    if (state.mode === 'city' && !cur()) exitCity();
+    refreshGlobe(); renderList(); if (state.mode === 'city') renderDrawer(); return true;
+  }
+  async function push(retry = true){
+    if (!token()) return;
+    busy = true; ui('busy', '同步中');
+    try {
+      if (!sha) await fetchRemote();
+      const r = await fetch(API, { method: 'PUT', headers: { ...hdr(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: `行程更新 · ${new Date().toLocaleString('zh-CN')}`, content: enc(JSON.stringify(state.dests, null, 1) + '\n'), branch: 'main', ...(sha ? { sha } : {}) }) });
+      if (r.ok){ sha = (await r.json()).content.sha; localStorage.removeItem(K_DIRTY); }
+      else if ((r.status === 409 || r.status === 422) && retry){ sha = null; busy = false; return push(false); }
+      else { toast(r.status === 401 || r.status === 403 ? '没有写入权限：检查令牌（需 Contents 读写）' : `同步失败 (${r.status})`); }
+    } catch(e){ toast('同步失败：网络不可用，稍后自动重试'); }
+    busy = false; idle();
+  }
+  async function pull(){
+    if (busy) return; busy = true; ui('busy', '同步中');
+    if (isDirty() && token()){ busy = false; return push(); }
+    const d = await fetchRemote(); busy = false;
+    if (d && !isDirty() && apply(d)) toast('☁ 已从 GitHub 载入最新行程');
+    idle();
+  }
+  function dirty(){ localStorage.setItem(K_DIRTY, '1'); if (!token()){ idle(); return; }
+    ui('busy', '待同步'); clearTimeout(timer); timer = setTimeout(push, 1500); }
+  function setup(){
+    const t = prompt('粘贴 GitHub 令牌以开启编辑同步（仅保存在本设备浏览器）。\n\n创建：GitHub → Settings → Developer settings → Fine-grained tokens → 仅选 travel-atlas 仓库 → Contents: Read and write。\n\n留空并确定 = 清除令牌（只读模式）', token());
+    if (t === null) return; localStorage.setItem(K_TOKEN, t.trim()); sha = null;
+    toast(t.trim() ? '☁ 已开启 GitHub 同步' : '已切换为只读模式'); pull();
+  }
+  addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  addEventListener('online', pull);
+  return { pull, dirty, setup, push, idle, token };
+})();
+function syncClick(){ if (!Sync.token()) return Sync.setup(); Sync.pull(); }
 
 /* ======================= 3D 地球 (globe.gl) ======================= */
 const globe = Globe()(document.getElementById('globe'))
@@ -1024,7 +1089,12 @@ addEventListener('keydown', e => {
 $('#modalWrap').addEventListener('click', e => { if (e.target.id === 'modalWrap') closeModal(); });
 addEventListener('resize', renderTabs);
 
-refreshGlobe(); renderList();
+refreshGlobe(); renderList(); Sync.idle(); Sync.pull();
+(() => { const b = $('#btnSync'); let lp = null, long = false;
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('pointerdown', () => { long = false; lp = setTimeout(() => { long = true; Sync.setup(); }, 650); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(lp)));
+  b.onclick = () => { if (!long) syncClick(); }; })();
 </script>
 </body>
 </html>
